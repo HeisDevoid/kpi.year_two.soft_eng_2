@@ -1,70 +1,57 @@
 # Компонентна діаграма DeskBook
 
-Позначення: `((I...))` — інтерфейс (кружечок): стрілка від компонента до інтерфейсу з підписом `provides` — **provided**, пунктир до інтерфейсу — **required**.
+Mermaid не має нативних component-діаграм, тому інтерфейси подано підписами на ребрах (ball-and-socket), а provided/required — таблицею.
 Межа системи — блок `DeskBook`; усе поза ним — зовнішнє.
 
 ```mermaid
-flowchart LR
+flowchart TB
     Member([Member / Manager])
 
     subgraph DeskBook["Межа системи: DeskBook"]
+        direction TB
         UI[WebUI SPA]
         API[Backend API]
-
-        subgraph Services["Сервіси"]
-            BS[BookingService]
-            AS[AvailabilityService]
-            PS[PaymentService]
-            NS[NotificationService]
-            SCH[Scheduler]
-        end
-
-        DA[DataAccess: Repositories]
+        BS[BookingService]
+        AS[AvailabilityService]
+        PS[PaymentService]
+        NS[NotificationService]
+        SCH[Scheduler]
+        DA[DataAccess]
         DB[(Database)]
-
-        IAPI((IBookingApi))
-        IBOOK((IBooking))
-        IAVAIL((IAvailability))
-        IPAY((IPayment))
-        IHOOK((IPaymentWebhook))
-        INOTE((INotification))
-        IREPO((IRepository))
     end
 
     PG[[PaymentGateway]]
     EMAIL[[EmailProvider]]
 
     Member --> UI
-    UI -. requires .-> IAPI
-    API -- provides --- IAPI
-
-    API -. requires .-> IBOOK
-    BS -- provides --- IBOOK
-
-    BS -. requires .-> IAVAIL
-    AS -- provides --- IAVAIL
-
-    BS -. requires .-> IPAY
-    PS -- provides --- IPAY
-
-    BS -. requires .-> INOTE
-    NS -- provides --- INOTE
-
-    SCH -. requires .-> IBOOK
-
-    PG --> IHOOK
-    PS -- provides --- IHOOK
-    IHOOK -.-> BS
-
-    BS -. requires .-> IREPO
-    AS -. requires .-> IREPO
-    PS -. requires .-> IREPO
-    DA -- provides --- IREPO
+    UI -->|"IBookingApi"| API
+    API -->|"IBooking"| BS
+    SCH -->|"IBooking"| BS
+    BS -->|"IAvailability"| AS
+    BS -->|"IPayment"| PS
+    BS -->|"INotification"| NS
+    BS -->|"IRepository"| DA
+    AS -->|"IRepository"| DA
+    PS -->|"IRepository"| DA
     DA --> DB
-
-    PS -- "createCheckout (HTTPS)" --> PG
-    NS -- "send email (SMTP/API)" --> EMAIL
+    PS -->|"createCheckout (HTTPS)"| PG
+    PG -->|"IPaymentWebhook"| API
+    API -->|"IPayment (webhook)"| PS
+    PS -->|"IBooking (onPaymentResult)"| BS
+    NS -->|"send (SMTP/API)"| EMAIL
 ```
+
+Читання: стрілка `A -->|I| B` означає, що **A вимагає (required)** інтерфейс I, який **B надає (provided)**.
+
+| Інтерфейс | Provided | Required |
+|-----------|----------|----------|
+| IBookingApi | Backend API | WebUI |
+| IBooking | BookingService | Backend API, Scheduler, PaymentService |
+| IAvailability | AvailabilityService | BookingService |
+| IPayment | PaymentService | BookingService |
+| INotification | NotificationService | BookingService |
+| IRepository | DataAccess | BookingService, AvailabilityService, PaymentService |
+| IPaymentWebhook | Backend API (приймає від Gateway, передає в PaymentService) | PaymentGateway (зовнішній) |
 
 ## Модулі та трасування до попередніх моделей
 | Компонент | Відповідає | Звідки |

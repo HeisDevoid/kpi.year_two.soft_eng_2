@@ -54,6 +54,19 @@ sequenceDiagram
     deactivate B
     P-->>G: 200 OK
     deactivate P
+
+    V->>W: returnFromPayment(booking_id)
+    activate W
+    loop поки Payment має статус pending
+        W->>P: getPaymentStatus(booking_id)
+        activate P
+        P->>D: getPaymentAndBooking(booking_id)
+        D-->>P: статуси Payment і Booking
+        P-->>W: статуси Payment і Booking
+        deactivate P
+    end
+    W-->>V: підтвердження бронювання (confirmed)
+    deactivate W
 ```
 
 ## S2. Час уже зайнятий
@@ -100,13 +113,19 @@ sequenceDiagram
     P->>D: updatePayment(payment_id, status=failed)
     D-->>P: ok
     Note over D: Booking не змінюється і лишається pending
-    P->>W: offerRetry(booking_id)
-    activate W
-    W-->>V: пропозиція оплатити ще раз
-    W-->>P: ok
-    deactivate W
     P-->>G: 200 OK
     deactivate P
+
+    V->>W: returnFromPayment(booking_id)
+    activate W
+    W->>P: getPaymentStatus(booking_id)
+    activate P
+    P->>D: getPaymentAndBooking(booking_id)
+    D-->>P: Payment failed, Booking pending
+    P-->>W: Payment failed, Booking pending
+    deactivate P
+    W-->>V: пропозиція оплатити ще раз
+    deactivate W
 
     opt Visitor повторює оплату, поки hold_expires_at не минув
         V->>W: retryPayment(booking_id)
@@ -127,6 +146,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant H as HoldExpirationWorker
+    participant B as BookingService
     participant D as Database
 
     loop щохвилини
@@ -135,8 +155,12 @@ sequenceDiagram
         D-->>H: список booking_id
         opt список не порожній
             loop для кожного booking_id
-                H->>D: expireBooking(booking_id)
-                D-->>H: status=expired
+                H->>B: expireBooking(booking_id)
+                activate B
+                B->>D: updateBooking(booking_id, status=expired)
+                D-->>B: ok
+                B-->>H: expired
+                deactivate B
             end
         end
         deactivate H

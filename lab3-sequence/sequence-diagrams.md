@@ -1,0 +1,207 @@
+# Sequence-діаграми «Забронювати місце»
+
+Побудовано за `spec.md`. Сценарії S1–S6 відповідають `lab2-requirements/booking.feature`.
+
+## S1. Успішне бронювання
+
+```mermaid
+sequenceDiagram
+    actor V as Visitor
+    participant W as WebApp
+    participant B as BookingService
+    participant P as PaymentService
+    participant D as Database
+    participant G as PaymentGateway
+
+    V->>W: bookWorkspace(workspace_id, start_time, end_time)
+    activate W
+    W->>B: createBooking(workspace_id, start_time, end_time)
+    activate B
+    B->>D: getWorkingHours(workspace_id)
+    D-->>B: open_time, close_time
+    B->>D: checkOverlap(workspace_id, start_time, end_time)
+    D-->>B: перетинів немає
+    B->>D: insertBooking(status=pending, hold_expires_at=+10 хв)
+    D-->>B: booking_id
+    B-->>W: booking_id
+    deactivate B
+    W->>P: initPayment(booking_id)
+    activate P
+    P->>D: insertPayment(booking_id, status=pending)
+    D-->>P: payment_id
+    P-->>W: payment_url
+    deactivate P
+    W-->>V: payment_url
+    deactivate W
+
+    V->>G: payByCard()
+    G-->>V: платіж прийнято
+    G->>P: handleWebhook(payment_id, succeeded)
+    activate P
+    P->>D: updatePayment(payment_id, status=succeeded, paid_at)
+    D-->>P: ok
+    P->>B: confirmBooking(booking_id)
+    activate B
+    B->>D: getBooking(booking_id)
+    D-->>B: status, hold_expires_at
+    alt статус pending і hold_expires_at не минув
+        B->>D: updateBooking(booking_id, status=confirmed)
+        D-->>B: ok
+        B-->>P: confirmed
+    else утримання вже минуло
+        B-->>P: HoldExpired
+    end
+    deactivate B
+    P-->>G: 200 OK
+    deactivate P
+```
+
+## S2. Час уже зайнятий
+
+```mermaid
+sequenceDiagram
+    actor V as Visitor
+    participant W as WebApp
+    participant B as BookingService
+    participant D as Database
+
+    V->>W: bookWorkspace(workspace_id, start_time, end_time)
+    activate W
+    W->>B: createBooking(workspace_id, start_time, end_time)
+    activate B
+    B->>D: checkOverlap(workspace_id, start_time, end_time)
+    D-->>B: активні бронювання на цей час
+    alt є confirmed або непрострочений pending
+        B-->>W: SlotUnavailable
+        W-->>V: повідомлення вибрати інший час
+    else перетинів немає
+        B-->>W: продовження як у S1
+        W-->>V: перехід до оплати
+    end
+    deactivate B
+    deactivate W
+```
+
+## S3. Картку відхилено
+
+```mermaid
+sequenceDiagram
+    actor V as Visitor
+    participant W as WebApp
+    participant P as PaymentService
+    participant D as Database
+    participant G as PaymentGateway
+
+    Note over V,G: Booking (pending) і Payment (pending) вже створені, як у S1
+    V->>G: payByCard()
+    G-->>V: картку відхилено
+    G->>P: handleWebhook(payment_id, failed)
+    activate P
+    P->>D: updatePayment(payment_id, status=failed)
+    D-->>P: ok
+    Note over D: Booking не змінюється і лишається pending
+    P->>W: offerRetry(booking_id)
+    activate W
+    W-->>V: пропозиція оплатити ще раз
+    W-->>P: ok
+    deactivate W
+    P-->>G: 200 OK
+    deactivate P
+
+    opt Visitor повторює оплату, поки hold_expires_at не минув
+        V->>W: retryPayment(booking_id)
+        activate W
+        W->>P: initPayment(booking_id)
+        activate P
+        P->>D: insertPayment(booking_id, status=pending)
+        D-->>P: payment_id
+        P-->>W: payment_url
+        deactivate P
+        W-->>V: payment_url
+        deactivate W
+    end
+```
+
+## S4. Не оплачено за 10 хвилин
+
+```mermaid
+sequenceDiagram
+    participant H as HoldExpirationWorker
+    participant D as Database
+
+    loop щохвилини
+        activate H
+        H->>D: findExpiredPending(now)
+        D-->>H: список booking_id
+        opt список не порожній
+            loop для кожного booking_id
+                H->>D: expireBooking(booking_id)
+                D-->>H: status=expired
+            end
+        end
+        deactivate H
+    end
+```
+
+## S5. Коворкінг зачинений
+
+```mermaid
+sequenceDiagram
+    actor V as Visitor
+    participant W as WebApp
+    participant B as BookingService
+    participant D as Database
+
+    V->>W: bookWorkspace(workspace_id, start_time, end_time)
+    activate W
+    W->>B: createBooking(workspace_id, start_time, end_time)
+    activate B
+    B->>D: getWorkingHours(workspace_id)
+    D-->>B: open_time, close_time
+    alt інтервал виходить за робочі години
+        B-->>W: OutsideWorkingHours
+        W-->>V: повідомлення про робочі години
+    else інтервал у межах
+        B-->>W: продовження як у S1
+        W-->>V: перехід до оплати
+    end
+    deactivate B
+    deactivate W
+```
+
+## S6. Бронювання стик у стик
+
+```mermaid
+sequenceDiagram
+    actor V as Visitor
+    participant W as WebApp
+    participant B as BookingService
+    participant P as PaymentService
+    participant D as Database
+
+    Note over D: уже є бронювання 11:00-12:00
+    V->>W: bookWorkspace(workspace_id, 12:00, 13:00)
+    activate W
+    W->>B: createBooking(workspace_id, 12:00, 13:00)
+    activate B
+    B->>D: checkOverlap(workspace_id, 12:00, 13:00)
+    Note over B,D: умова перетину: start < existing_end AND end > existing_start
+    D-->>B: перетинів немає
+    alt перетинів немає
+        B->>D: insertBooking(status=pending, hold_expires_at=+10 хв)
+        D-->>B: booking_id
+        B-->>W: booking_id
+        W->>P: initPayment(booking_id)
+        activate P
+        P->>D: insertPayment(booking_id, status=pending)
+        D-->>P: payment_id
+        P-->>W: payment_url
+        deactivate P
+        W-->>V: payment_url
+    else є перетин
+        B-->>W: SlotUnavailable
+        W-->>V: повідомлення вибрати інший час
+    end
+    deactivate B
+    deactivate W
+```

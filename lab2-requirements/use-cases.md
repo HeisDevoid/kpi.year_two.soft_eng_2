@@ -16,6 +16,7 @@ flowchart LR
         UC5([UC5. Скасувати своє бронювання])
         UC6([UC6. Залишити відгук про коворкінг])
         UC7([UC7. Керувати коворкінгами та місцями])
+        UC8([UC8. Переглянути відгуки])
     end
 
     Visitor --- UC1
@@ -24,6 +25,7 @@ flowchart LR
     Visitor --- UC5
     Visitor --- UC6
     Admin --- UC7
+    Admin --- UC8
     UC3 --- PG
 
     UC2 -. "«include»" .-> UC3

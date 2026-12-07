@@ -1,0 +1,61 @@
+# Компонентна діаграма DeskBook
+
+Побудовано за `spec.md`. Стрілка `A -->|I| B` означає: **A використовує** інтерфейс `I`, який **надає B**.
+
+```mermaid
+flowchart TB
+    PG[[PaymentGateway]]
+
+    subgraph DeskBook["Межа системи DeskBook"]
+        subgraph L1["UI"]
+            WEB[WebApp]
+        end
+        subgraph L2["API"]
+            API[BackendAPI]
+        end
+        subgraph L3["Сервіси"]
+            HEW[HoldExpirationWorker]
+            PS[PaymentService]
+            BS[BookingService]
+        end
+        subgraph L4["Доступ до даних"]
+            REPO[BookingRepository]
+        end
+        subgraph L5["Дані"]
+            DB[(Database)]
+        end
+    end
+
+    WEB -->|"IBookingApi<br/>IPaymentApi"| API
+    PG -->|"IWebhookReceiver"| API
+    API -->|"IPaymentService"| PS
+    API -->|"IBookingService"| BS
+    PS -->|"IBookingService"| BS
+    HEW -->|"IBookingService"| BS
+    PS -->|"IRepository"| REPO
+    BS -->|"IRepository"| REPO
+    REPO -->|"IDbConnection"| DB
+```
+
+## Інтерфейси
+| Інтерфейс | Методи | Надає | Використовує |
+|-----------|--------|-------|--------------|
+| `IBookingApi` | `createBooking()`, `cancelBooking()` | BackendAPI | WebApp |
+| `IPaymentApi` | `initPayment()`, `getPaymentStatus()` | BackendAPI | WebApp |
+| `IWebhookReceiver` | `handleWebhook()` | BackendAPI | PaymentGateway |
+| `IBookingService` | `createBooking()`, `confirmBooking()`, `expireBooking()`, `completeBooking()`, `cancelBooking()` | BookingService | BackendAPI, PaymentService, HoldExpirationWorker |
+| `IPaymentService` | `initPayment()`, `getPaymentStatus()`, `handleWebhook()` | PaymentService | BackendAPI |
+| `IRepository` | збереження та пошук записів | BookingRepository | BookingService, PaymentService |
+| `IDbConnection` | SQL-запити | Database | BookingRepository |
+
+## Трасування до попередніх лаб
+| Компонент | Шар | Звідки |
+|-----------|-----|--------|
+| WebApp | UI | Лаб 3 (S1–S3, S5, S6) |
+| BackendAPI | API | новий: єдина точка входу для WebApp і вебхуків |
+| BookingService | сервіси | Лаб 3 (S1, S2, S4–S6), Лаб 4 (переходи станів) |
+| PaymentService | сервіси | Лаб 3 (S1, S3, S6), Лаб 4 (повідомлення) |
+| HoldExpirationWorker | сервіси | Лаб 3 (S4), Лаб 4 (`expireBooking()`, `completeBooking()`) |
+| BookingRepository | доступ до даних | новий: ізолює сервіси від SQL; зберігає сутності Лаб 1 |
+| Database | дані | Лаб 3, сутності Лаб 1 |
+| PaymentGateway | зовнішній | Лаб 2 (актор), Лаб 3 і 4 (вебхук) |

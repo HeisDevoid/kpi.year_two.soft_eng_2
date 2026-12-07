@@ -23,9 +23,9 @@ stateDiagram-v2
 
     pending --> confirmed : handleWebhook(succeeded) [hold_expires_at не минув]
     pending --> expired : expireBooking() [hold_expires_at минув]
-    pending --> cancelled : cancelBooking() [відвідувач або адмін]
-    confirmed --> cancelled : cancelBooking() [до start_time]
-    confirmed --> completed : [end_time < now()]
+    pending --> cancelled : cancelBooking() [відвідувач]
+    confirmed --> cancelled : cancelBooking() [відвідувач, до start_time]
+    confirmed --> completed : completeBooking() [end_time < now()]
 
     expired --> [*]
     cancelled --> [*]
@@ -38,6 +38,7 @@ stateDiagram-v2
 | `initPayment()` | WebApp | PaymentService | Booking лишається `pending`, оплату можна повторити, поки діє таймер |
 | `handleWebhook(succeeded / failed)` | PaymentGateway | PaymentService | таймер доходить до `hold_expires_at`, Booking стає `expired` |
 | `expireBooking()` | HoldExpirationWorker | BookingService | на наступному запуску (через хвилину) воркер знову знайде прострочене бронювання |
+| `completeBooking()` | HoldExpirationWorker | BookingService | на наступному запуску воркер знову знайде бронювання з минулим `end_time` |
 
 ## Досяжність і виходи
 | Стан | Як потрапити | Вихід |

@@ -8,7 +8,7 @@ DeskBook це сервіс для онлайн бронювання столів
 * Coworking (Коворкінг): id, name, address, city, open_time, close_time.
 * Workspace (Місце): id, coworking_id, title, type (desk / meeting_room), hourly_rate, capacity, is_active.
 * Amenity (Зручність): id, name (монітор, проектор, розетка, кава), icon_code.
-* Booking (Бронювання): id, user_id, workspace_id, start_time, end_time, total_price, status (pending / confirmed / cancelled / completed), created_at.
+* Booking (Бронювання): id, user_id, workspace_id, start_time, end_time, total_price, status (pending / confirmed / cancelled / completed / expired), hold_expires_at, created_at.
 * Payment (Оплата): id, booking_id, amount, currency, status (pending / succeeded / failed), provider_tx_id, paid_at.
 * Review (Відгук): id, user_id, coworking_id, rating (1-5), comment, created_at.
 
@@ -26,6 +26,7 @@ DeskBook це сервіс для онлайн бронювання столів
 3. Всі id мають однаковий тип даних (UUID) у всіх сутностях.
 4. Назви сутностей і полів в спеці і на діаграмі повністю співпадають (англійською, snake_case).
 5. На діаграмі правильно вказані кардинальності з обох сторін кожного звязку (наприклад у бронювання може бути 0 оплат спочатку).
+6. Неоплачене бронювання (pending) тримає місце 10 хвилин (hold_expires_at), потім отримує статус expired і слот звільняється.
 
 ## Поза обсягом
 * Абонементи і знижки: в першій версії рахуємо тільки погодинну оплату по hourly_rate, щоб не ускладнювати логіку.

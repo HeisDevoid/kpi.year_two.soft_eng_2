@@ -49,7 +49,8 @@ erDiagram
         datetime start_time
         datetime end_time
         decimal total_price
-        string status "pending / confirmed / cancelled / completed"
+        string status "pending / confirmed / cancelled / completed / expired"
+        datetime hold_expires_at
         datetime created_at
     }
     Payment {

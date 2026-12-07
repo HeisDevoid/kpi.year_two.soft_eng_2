@@ -19,6 +19,7 @@ S1. Успішне бронювання:
 * WebApp викликає initPayment() в PaymentService, той створює Payment (pending) в Database і повертає посилання на оплату.
 * Visitor оплачує в PaymentGateway, шлюз шле вебхук handleWebhook(succeeded) в PaymentService.
 * PaymentService оновлює Payment на succeeded і викликає confirmBooking() у BookingService, який міняє статус Booking на confirmed.
+* Після повернення зі шлюзу WebApp викликає getPaymentStatus() в PaymentService і показує відвідувачу підтвердження бронювання.
 
 S2. Час вже зайнятий:
 * Visitor вибирає час і натискає забронювати в WebApp -> createBooking() в BookingService.
@@ -28,11 +29,12 @@ S2. Час вже зайнятий:
 S3. Картку відхилили:
 * Початок як в S1: створено Booking (pending на 10 хв) і Payment (pending), юзер перейшов на PaymentGateway.
 * PaymentGateway відхиляє картку і шле handleWebhook(failed) в PaymentService.
-* PaymentService ставить Payment в статус failed, але Booking в Database не чіпає (лишається pending), і через WebApp пропонує спробувати оплатити ше раз поки не вийшли 10 хв.
+* PaymentService ставить Payment в статус failed, але Booking в Database не чіпає (лишається pending).
+* Після повернення зі шлюзу WebApp викликає getPaymentStatus() в PaymentService і пропонує спробувати оплатити ше раз поки не вийшли 10 хв.
 
 S4. Не оплачено за 10 хвилин:
 * HoldExpirationWorker запускається по таймеру і викликає findExpiredPending() в Database.
-* Якщо є записи де статус pending і hold_expires_at < now(), воркер для кожного в циклі викликає expireBooking(), міняючи статус на expired щоб звільнити стіл.
+* Якщо є записи де статус pending і hold_expires_at < now(), воркер для кожного в циклі викликає expireBooking() у BookingService, який міняє статус на expired щоб звільнити стіл.
 
 S5. Коворкінг зачинений:
 * Visitor відправляє запит через WebApp -> createBooking() в BookingService.

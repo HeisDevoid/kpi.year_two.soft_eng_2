@@ -1,60 +1,72 @@
 # ER-модель DeskBook
 
+Побудовано за `spec.md`.
+
 ```mermaid
 erDiagram
-    USER ||--o{ BOOKING : makes
-    USER ||--o{ REVIEW : writes
-    USER }o--o{ COWORKING : manages
-    COWORKING ||--|{ WORKSPACE : contains
-    WORKSPACE }o--o{ AMENITY : offers
-    WORKSPACE ||--o{ BOOKING : "is reserved by"
-    WORKSPACE ||--o{ REVIEW : "is reviewed in"
-    BOOKING ||--o{ PAYMENT : "is paid by"
+    Coworking ||--o{ Workspace : has
+    User ||--o{ Booking : creates
+    Workspace ||--o{ Booking : receives
+    Workspace }o--o{ Amenity : offers
+    Booking ||--o{ Payment : "is paid by"
+    User ||--o{ Review : writes
+    Coworking ||--o{ Review : gets
 
-    USER {
-        string fullName
+    User {
+        uuid id
         string email
+        string full_name
         string phone
-        string role "MEMBER | MANAGER"
+        string role "visitor / admin"
+        datetime created_at
     }
-    COWORKING {
+    Coworking {
+        uuid id
         string name
         string address
-        time opensAt
-        time closesAt
+        string city
+        time open_time
+        time close_time
     }
-    WORKSPACE {
-        string label
-        string kind "DESK | ROOM"
+    Workspace {
+        uuid id
+        uuid coworking_id
+        string title
+        string type "desk / meeting_room"
+        decimal hourly_rate
         int capacity
-        decimal hourlyPrice
+        boolean is_active
     }
-    AMENITY {
+    Amenity {
+        uuid id
         string name
+        string icon_code
     }
-    BOOKING {
-        datetime startAt
-        datetime endAt
-        string status "PENDING | CONFIRMED | CANCELLED | EXPIRED | COMPLETED"
-        decimal totalPrice
-        datetime holdExpiresAt
-        string accessCode
+    Booking {
+        uuid id
+        uuid user_id
+        uuid workspace_id
+        datetime start_time
+        datetime end_time
+        decimal total_price
+        string status "pending / confirmed / cancelled / completed"
+        datetime created_at
     }
-    PAYMENT {
+    Payment {
+        uuid id
+        uuid booking_id
         decimal amount
-        string status "INITIATED | SUCCEEDED | DECLINED"
-        datetime createdAt
+        string currency
+        string status "pending / succeeded / failed"
+        string provider_tx_id
+        datetime paid_at
     }
-    REVIEW {
-        int rating
+    Review {
+        uuid id
+        uuid user_id
+        uuid coworking_id
+        int rating "1-5"
         string comment
+        datetime created_at
     }
 ```
-
-## Зв'язки словами
-- Користувач робить багато бронювань; бронювання належить одному користувачу.
-- Коворкінг містить ≥1 місце; місце належить одному коворкінгу.
-- Місце ↔ зручність (Wi-Fi, монітор, проєктор) — чисте «багато-до-багатьох», без сполучної таблиці й без атрибутів зв'язку.
-- Менеджер ↔ коворкінг — «багато-до-багатьох» (менеджер може вести кілька коворкінгів, коворкінг — мати кількох менеджерів).
-- Бронювання має 0..N спроб оплати (Payment): після відхилення можна повторити.
-- Відгук пише користувач про конкретне місце.

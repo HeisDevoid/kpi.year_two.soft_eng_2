@@ -31,6 +31,7 @@ flowchart TB
     API -->|"IPaymentService"| PS
     API -->|"IBookingService"| BS
     PS -->|"IBookingService"| BS
+    PS -->|"IPaymentGateway"| PG
     HEW -->|"IBookingService"| BS
     PS -->|"IRepository"| REPO
     BS -->|"IRepository"| REPO
@@ -43,9 +44,10 @@ flowchart TB
 | `IBookingApi` | `createBooking()`, `cancelBooking()` | BackendAPI | WebApp |
 | `IPaymentApi` | `initPayment()`, `getPaymentStatus()` | BackendAPI | WebApp |
 | `IWebhookReceiver` | `handleWebhook()` | BackendAPI | PaymentGateway |
-| `IBookingService` | `createBooking()`, `confirmBooking()`, `expireBooking()`, `completeBooking()`, `cancelBooking()` | BookingService | BackendAPI, PaymentService, HoldExpirationWorker |
+| `IBookingService` | `createBooking()`, `confirmBooking()`, `expireBooking()`, `completeBooking()`, `cancelBooking()`, `findExpiredPending()`, `findFinished()` | BookingService | BackendAPI, PaymentService, HoldExpirationWorker |
 | `IPaymentService` | `initPayment()`, `getPaymentStatus()`, `handleWebhook()` | PaymentService | BackendAPI |
-| `IRepository` | збереження та пошук записів | BookingRepository | BookingService, PaymentService |
+| `IRepository` | `getWorkingHours()`, `checkOverlap()`, `getBooking()`, `insertBooking()`, `updateBooking()`, `insertPayment()`, `updatePayment()`, `getPaymentAndBooking()`, `findExpiredPending()`, `findFinished()` | BookingRepository | BookingService, PaymentService |
+| `IPaymentGateway` | `createCheckout()` | PaymentGateway | PaymentService |
 | `IDbConnection` | SQL-запити | Database | BookingRepository |
 
 ## Трасування до попередніх лаб

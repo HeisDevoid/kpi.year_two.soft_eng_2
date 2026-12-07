@@ -17,9 +17,10 @@
 * `IBookingApi` (методи `createBooking()`, `cancelBooking()`): надає BackendAPI, використовує WebApp.
 * `IPaymentApi` (методи `initPayment()`, `getPaymentStatus()`): надає BackendAPI, використовує WebApp.
 * `IWebhookReceiver` (метод `handleWebhook()`): надає BackendAPI, використовує зовнішній PaymentGateway.
-* `IBookingService` (методи `createBooking()`, `confirmBooking()`, `expireBooking()`, `completeBooking()`, `cancelBooking()`): надає BookingService, використовують BackendAPI, PaymentService та HoldExpirationWorker.
+* `IBookingService` (методи `createBooking()`, `confirmBooking()`, `expireBooking()`, `completeBooking()`, `cancelBooking()`, `findExpiredPending()`, `findFinished()`): надає BookingService, використовують BackendAPI, PaymentService та HoldExpirationWorker.
 * `IPaymentService` (методи `initPayment()`, `getPaymentStatus()`, `handleWebhook()`): надає PaymentService, використовує BackendAPI.
-* `IRepository` (методи збереження та пошуку записів): надає BookingRepository, використовують BookingService та PaymentService.
+* `IRepository` (методи `getWorkingHours()`, `checkOverlap()`, `getBooking()`, `insertBooking()`, `updateBooking()`, `insertPayment()`, `updatePayment()`, `getPaymentAndBooking()`, `findExpiredPending()`, `findFinished()`): надає BookingRepository, використовують BookingService та PaymentService.
+* `IPaymentGateway` (метод `createCheckout()`): надає зовнішній PaymentGateway, використовує PaymentService, щоб отримати посилання на оплату.
 * `IDbConnection` (SQL запити): надає Database, використовує BookingRepository.
 
 ## Зовнішні інтеграції і межа системи
@@ -29,7 +30,7 @@
 ## Критерії прийняття
 1. На діаграмі компонентів є всі 5 шарів (UI, API, сервіси, доступ до даних, база) і кожен компонент має привязку до Лаб 3-4 або пояснення навіщо він.
 2. Чітко позначена межа системи DeskBook, а PaymentGateway винесений за її межі.
-3. Кожна залежність між компонентами оформлена через названий інтерфейс (надання/використання, кружечок і гніздо або підписані стрілки) з методами з Лаб 3-4.
+3. Кожна залежність між компонентами оформлена через названий інтерфейс (надання/використання, кружечок і гніздо або підписані стрілки) з методами з Лаб 3-4. Нові тут лише `createCheckout()` і `findFinished()`, а `IDbConnection` це SQL запити.
 4. Напрямок стрілок залежностей єдиний по всій діаграмі (від споживача до постачальника інтерфейсу) без циклічних залежностей між сервісами.
 5. Немає хаотичного перетину ліній, діаграма легко читається.
 6. Сервіси не звертаються до Database напряму в обхід BookingRepository.

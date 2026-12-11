@@ -57,3 +57,13 @@
     Коли Visitor бронює "D-12" з 10:00 до 13:00
     То Booking не створюється
     І Visitor бачить, що місце недоступне для бронювання
+
+  Структура сценарію: S8. Пізній колбек після expired
+    Дано Booking зі статусом expired, у якого hold_expires_at уже минув
+    Коли Payment Gateway надсилає <результат>
+    То Booking лишається expired
+
+    Приклади:
+      | результат |
+      | succeeded |
+      | failed    |

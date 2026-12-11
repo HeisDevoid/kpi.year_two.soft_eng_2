@@ -76,6 +76,7 @@ sequenceDiagram
     actor V as Visitor
     participant W as WebApp
     participant B as BookingService
+    participant P as PaymentService
     participant D as Database
 
     V->>W: bookWorkspace(workspace_id, start_time, end_time)
@@ -84,14 +85,21 @@ sequenceDiagram
     activate B
     B->>D: checkOverlap(workspace_id, start_time, end_time)
     D-->>B: активні бронювання на цей час
-    alt є confirmed або непрострочений pending
+    break є confirmed або непрострочений pending
         B-->>W: SlotUnavailable
         W-->>V: повідомлення вибрати інший час
-    else перетинів немає
-        B-->>W: продовження як у S1
-        W-->>V: перехід до оплати
     end
+    B->>D: insertBooking(status=pending, hold_expires_at=+10 хв)
+    D-->>B: booking_id
+    B-->>W: booking_id
     deactivate B
+    W->>P: initPayment(booking_id)
+    activate P
+    P->>D: insertPayment(booking_id, status=pending)
+    D-->>P: payment_id
+    P-->>W: payment_url
+    deactivate P
+    W-->>V: payment_url
     deactivate W
 ```
 
@@ -174,6 +182,7 @@ sequenceDiagram
     actor V as Visitor
     participant W as WebApp
     participant B as BookingService
+    participant P as PaymentService
     participant D as Database
 
     V->>W: bookWorkspace(workspace_id, start_time, end_time)
@@ -182,14 +191,23 @@ sequenceDiagram
     activate B
     B->>D: getWorkingHours(workspace_id)
     D-->>B: open_time, close_time
-    alt інтервал виходить за робочі години
+    break інтервал виходить за робочі години
         B-->>W: OutsideWorkingHours
         W-->>V: повідомлення про робочі години
-    else інтервал у межах
-        B-->>W: продовження як у S1
-        W-->>V: перехід до оплати
     end
+    B->>D: checkOverlap(workspace_id, start_time, end_time)
+    D-->>B: перетинів немає
+    B->>D: insertBooking(status=pending, hold_expires_at=+10 хв)
+    D-->>B: booking_id
+    B-->>W: booking_id
     deactivate B
+    W->>P: initPayment(booking_id)
+    activate P
+    P->>D: insertPayment(booking_id, status=pending)
+    D-->>P: payment_id
+    P-->>W: payment_url
+    deactivate P
+    W-->>V: payment_url
     deactivate W
 ```
 
@@ -211,21 +229,20 @@ sequenceDiagram
     B->>D: checkOverlap(workspace_id, 12:00, 13:00)
     Note over B,D: умова перетину: start < existing_end AND end > existing_start
     D-->>B: перетинів немає
-    alt перетинів немає
-        B->>D: insertBooking(status=pending, hold_expires_at=+10 хв)
-        D-->>B: booking_id
-        B-->>W: booking_id
-        W->>P: initPayment(booking_id)
-        activate P
-        P->>D: insertPayment(booking_id, status=pending)
-        D-->>P: payment_id
-        P-->>W: payment_url
-        deactivate P
-        W-->>V: payment_url
-    else є перетин
+    break є перетин
         B-->>W: SlotUnavailable
         W-->>V: повідомлення вибрати інший час
     end
+    B->>D: insertBooking(status=pending, hold_expires_at=+10 хв)
+    D-->>B: booking_id
+    B-->>W: booking_id
     deactivate B
+    W->>P: initPayment(booking_id)
+    activate P
+    P->>D: insertPayment(booking_id, status=pending)
+    D-->>P: payment_id
+    P-->>W: payment_url
+    deactivate P
+    W-->>V: payment_url
     deactivate W
 ```

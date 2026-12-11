@@ -44,6 +44,7 @@ erDiagram
         decimal total_price
         string status "pending / confirmed / cancelled / completed / expired"
         datetime hold_expires_at
+        string cancellation_reason "optional, set when status = cancelled"
         datetime created_at
     }
     Payment {

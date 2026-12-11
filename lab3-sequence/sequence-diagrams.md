@@ -65,7 +65,11 @@ sequenceDiagram
         P-->>W: статуси Payment і Booking
         deactivate P
     end
-    W-->>V: підтвердження бронювання (confirmed)
+    alt Booking має статус confirmed
+        W-->>V: підтвердження бронювання (confirmed)
+    else час холду минув (HoldExpired / expired)
+        W-->>V: повідомлення, що час на оплату минув
+    end
     deactivate W
 ```
 

@@ -4,7 +4,7 @@
 | ID | Вимога |
 |----|--------|
 | FR-01 | WHEN Visitor надсилає запит на бронювання Workspace на інтервал [start_time, end_time), система SHALL перевірити перетин із Booking цього Workspace зі статусом confirmed або pending, у якого hold_expires_at ще не минув. Кінець інтервалу не входить у нього. |
-| FR-02 | IF інтервал перетинається з таким Booking, THEN система SHALL відхилити запит і не створювати Booking. |
+| FR-02 | IF інтервал перетинається з таким Booking, THEN система SHALL відхилити запит, не створювати Booking, показати повідомлення, що час зайнятий, і попросити вибрати інший час. |
 | FR-03 | IF інтервал виходить за межі open_time–close_time Coworking, THEN система SHALL не створювати Booking і повідомити причину. |
 | FR-04 | WHEN інтервал вільний і в межах робочих годин, а Workspace має is_active = true, система SHALL створити Booking зі статусом pending, total_price = hourly_rate × тривалість у годинах і hold_expires_at = created_at + 10 хв. |
 | FR-05 | WHEN створено Booking зі статусом pending, система SHALL створити Payment зі статусом pending і перенаправити Visitor на Payment Gateway. |
@@ -36,7 +36,7 @@ NFR на діаграму не наносяться і не трасуються
 | FR-01 | ✔ | ✔ | | | | ✔ | | | UC2 |
 | FR-02 | | ✔ | | | | | | | UC2 |
 | FR-03 | | | | | ✔ | | | | UC2 |
-| FR-04 | ✔ | | | | | ✔ | | | UC2 |
+| FR-04 | ✔ | ✔ | | | | ✔ | | | UC2 |
 | FR-05 | ✔ | | | | | | | | UC2, UC3 |
 | FR-06 | ✔ | | | | | | | | UC3 |
 | FR-07 | | | ✔ | | | | | | UC3 |

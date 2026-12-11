@@ -8,7 +8,7 @@ DeskBook це сервіс для онлайн бронювання столів
 - Coworking (Коворкінг): name, address, city, open_time, close_time.
 - Workspace (Місце): title, type (desk / meeting_room), hourly_rate, capacity, is_active.
 - Amenity (Зручність): name (монітор, проектор, розетка, кава), icon_code.
-- Booking (Бронювання): start_time, end_time, total_price, status (pending / confirmed / cancelled / completed / expired), hold_expires_at, created_at.
+- Booking (Бронювання): start_time, end_time, total_price, status (pending / confirmed / cancelled / completed / expired), hold_expires_at, cancellation_reason, created_at.
 - Payment (Оплата): amount, currency, status (pending / succeeded / failed), provider_tx_id, paid_at.
 - Review (Відгук): rating (1-5), comment, created_at.
 
@@ -28,6 +28,7 @@ DeskBook це сервіс для онлайн бронювання столів
 5. На діаграмі правильно вказані кардинальності з обох сторін кожного звязку (наприклад у бронювання може бути 0 оплат спочатку).
 6. Неоплачене бронювання (pending) тримає місце 10 хвилин (hold_expires_at), потім отримує статус expired і слот звільняється.
 7. Відгук (Review) обов'язково прив'язаний до бронювання (Booking 1:0..1 Review), щоб виключити відгуки без факту бронювання.
+8. Сутність Booking містить необов'язковий атрибут cancellation_reason для фіксації причини при переході у статус cancelled.
 
 ## Поза обсягом
 * Абонементи і знижки: в першій версії рахуємо тільки погодинну оплату по hourly_rate, щоб не ускладнювати логіку.

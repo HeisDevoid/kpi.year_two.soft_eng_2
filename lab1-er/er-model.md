@@ -9,6 +9,7 @@ erDiagram
     Workspace ||--o{ Booking : receives
     Workspace }o--o{ Amenity : offers
     Booking ||--o{ Payment : "is paid by"
+    Booking ||--o| Review : "is reviewed in"
     User ||--o{ Review : writes
     Coworking ||--o{ Review : gets
 

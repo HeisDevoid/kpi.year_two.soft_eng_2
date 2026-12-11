@@ -1,6 +1,6 @@
 # ER-модель DeskBook
 
-Побудовано за `spec.md`.
+Побудовано за `spec.md`. Концептуальна модель: сутності містять лише бізнес-атрибути, без сурогатних ключів (`id`) і зовнішніх ключів (`*_id`); звязки передаються кардинальностями.
 
 ```mermaid
 erDiagram
@@ -13,7 +13,6 @@ erDiagram
     Coworking ||--o{ Review : gets
 
     User {
-        uuid id
         string email
         string full_name
         string phone
@@ -21,7 +20,6 @@ erDiagram
         datetime created_at
     }
     Coworking {
-        uuid id
         string name
         string address
         string city
@@ -29,8 +27,6 @@ erDiagram
         time close_time
     }
     Workspace {
-        uuid id
-        uuid coworking_id
         string title
         string type "desk / meeting_room"
         decimal hourly_rate
@@ -38,14 +34,10 @@ erDiagram
         boolean is_active
     }
     Amenity {
-        uuid id
         string name
         string icon_code
     }
     Booking {
-        uuid id
-        uuid user_id
-        uuid workspace_id
         datetime start_time
         datetime end_time
         decimal total_price
@@ -54,18 +46,13 @@ erDiagram
         datetime created_at
     }
     Payment {
-        uuid id
-        uuid booking_id
         decimal amount
         string currency
         string status "pending / succeeded / failed"
-        string provider_tx_id
+        string provider_tx_id "transaction id from payment provider, not FK"
         datetime paid_at
     }
     Review {
-        uuid id
-        uuid user_id
-        uuid coworking_id
         int rating "1-5"
         string comment
         datetime created_at

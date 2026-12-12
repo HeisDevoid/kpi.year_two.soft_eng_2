@@ -13,15 +13,18 @@
 * BookingRepository (шар доступу до даних): читає та зберігає сутності Coworking, Workspace, Booking і Payment в базі, щоб сервіси не ходили в SQL напряму.
 * Database (шар даних): реляційна база даних DeskBook.
 
-## Інтерфейси (хто надає, хто використовує)
-* `IBookingApi` (методи `createBooking()`, `cancelBooking()`): надає BackendAPI, використовує WebApp.
-* `IPaymentApi` (методи `initPayment()`, `getPaymentStatus()`): надає BackendAPI, використовує WebApp.
-* `IWebhookReceiver` (метод `handleWebhook()`): надає BackendAPI, використовує зовнішній PaymentGateway.
-* `IBookingService` (методи `createBooking()`, `confirmBooking()`, `expireBooking()`, `completeBooking()`, `cancelBooking()`, `findExpiredPending()`, `findFinished()`): надає BookingService, використовують BackendAPI, PaymentService та HoldExpirationWorker.
-* `IPaymentService` (методи `initPayment()`, `getPaymentStatus()`, `handleWebhook()`): надає PaymentService, використовує BackendAPI.
-* `IRepository` (методи `getWorkingHours()`, `checkOverlap()`, `getBooking()`, `insertBooking()`, `updateBooking()`, `insertPayment()`, `updatePayment()`, `getPaymentAndBooking()`, `findExpiredPending()`, `findFinished()`): надає BookingRepository, використовують BookingService та PaymentService.
-* `IPaymentGateway` (метод `createCheckout()`): надає зовнішній PaymentGateway, використовує PaymentService, щоб отримати посилання на оплату.
-* `IDbConnection` (SQL запити): надає Database, використовує BookingRepository.
+## Інтерфейси та внутрішні залежності
+Іменовані інтерфейси (lollipop / socket) вводимо лише на межах, де передбачено зміну постачальника або зовнішній контракт:
+- `IBookingApi` (методи `createBooking()`, `cancelBooking()`): надає `BackendAPI`, використовує `WebApp` (HTTP-контракт UI ↔ API, дозволяє додати інший клієнт, наприклад мобільний застосунок).
+- `IPaymentApi` (методи `initPayment()`, `getPaymentStatus()`): надає `BackendAPI`, використовує `WebApp` (HTTP-контракт UI ↔ API).
+- `IPaymentGateway` (метод `createCheckout()`): надає зовнішній `PaymentGateway`, використовує `PaymentService` через порт `payment out` (дозволяє замінити платіжного провайдера без переписування бізнес-логіки).
+- `IWebhookReceiver` (метод `handleWebhook()`): надає `BackendAPI` через порт `webhook in`, викликає зовнішній `PaymentGateway`.
+
+Внутрішні залежності всередині шарового моноліту не оформлюємо як окремі інтерфейси (постачальників усередині одного процесу не підміняємо, заміна СУБД поза обсягом) — показуємо звичайними стрілками залежності:
+- `BackendAPI` → `BookingService` (`createBooking()`, `cancelBooking()`), `BackendAPI` → `PaymentService` (`initPayment()`, `getPaymentStatus()`, `handleWebhook()`).
+- `PaymentService` → `BookingService` (`confirmBooking()`), `HoldExpirationWorker` → `BookingService` (`findExpiredPending()`, `expireBooking()`, `findFinished()`, `completeBooking()`).
+- `BookingService`, `PaymentService` → `BookingRepository` (операції читання/запису `Coworking`, `Workspace`, `Booking`, `Payment`).
+- `BookingRepository` → `Database` (SQL-запити, без штучного `IDbConnection`).
 
 ## Зовнішні інтеграції і межа системи
 * Усі 7 компонентів вище (WebApp, BackendAPI, BookingService, PaymentService, HoldExpirationWorker, BookingRepository, Database) знаходяться всередині межі системи DeskBook.
@@ -33,7 +36,7 @@
 ## Критерії прийняття
 1. На діаграмі компонентів є всі 5 шарів (UI, API, сервіси, доступ до даних, база) і кожен компонент має привязку до Лаб 3-4 або пояснення навіщо він.
 2. Чітко позначена межа системи DeskBook із портами `payment out` та `webhook in`, а `PaymentGateway` винесений за її межі.
-3. Кожна залежність між компонентами оформлена через названий інтерфейс (надання/використання, кружечок і гніздо або підписані стрілки) з методами з Лаб 3-4. Нові тут лише `createCheckout()` і `findFinished()`, а `IDbConnection` це SQL запити.
+3. Іменовані інтерфейси (`IBookingApi`, `IPaymentApi`, `IPaymentGateway`, `IWebhookReceiver`) показані лише на зовнішніх і змінних межах (із методами з Лаб 3–4; нові методи — `createCheckout()` і `findFinished()`), а внутрішні зв'язки моноліту (`BackendAPI → сервіси`, `сервіси → BookingRepository`, `BookingRepository → Database`) показані звичайними залежностями без зайвих інтерфейсів.
 4. Усередині межі системи залежності односпрямовані зверху вниз (від споживача до постачальника) без циклів; асинхронний вхідний вебхук від `PaymentGateway` винесено окремо через зовнішній порт `webhook in`.
 5. Немає хаотичного перетину ліній, діаграма легко читається.
 6. Сервіси не звертаються до Database напряму в обхід BookingRepository.

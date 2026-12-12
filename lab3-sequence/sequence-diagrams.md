@@ -17,6 +17,8 @@ sequenceDiagram
     activate W
     W->>B: createBooking(workspace_id, start_time, end_time)
     activate B
+    B->>D: getWorkspace(workspace_id)
+    D-->>B: is_active = true
     B->>D: getWorkingHours(workspace_id)
     D-->>B: open_time, close_time
     B->>D: checkOverlap(workspace_id, start_time, end_time)
@@ -91,6 +93,8 @@ sequenceDiagram
     activate W
     W->>B: createBooking(workspace_id, start_time, end_time)
     activate B
+    B->>D: getWorkspace(workspace_id)
+    D-->>B: is_active = true
     B->>D: checkOverlap(workspace_id, start_time, end_time)
     D-->>B: активні бронювання на цей час
     break є confirmed або непрострочений pending
@@ -206,6 +210,8 @@ sequenceDiagram
     activate W
     W->>B: createBooking(workspace_id, start_time, end_time)
     activate B
+    B->>D: getWorkspace(workspace_id)
+    D-->>B: is_active = true
     B->>D: getWorkingHours(workspace_id)
     D-->>B: open_time, close_time
     break інтервал виходить за робочі години
@@ -246,6 +252,8 @@ sequenceDiagram
     activate W
     W->>B: createBooking(workspace_id, 12:00, 13:00)
     activate B
+    B->>D: getWorkspace(workspace_id)
+    D-->>B: is_active = true
     B->>D: checkOverlap(workspace_id, 12:00, 13:00)
     Note over B,D: умова перетину: start < existing_end AND end > existing_start
     D-->>B: перетинів немає

@@ -16,8 +16,8 @@ stateDiagram-v2
         requestingPayment --> requestingPayment : немає відповіді, повторити
         awaitingWebhook --> requestingPayment : handleWebhook(failed), повторна оплата
         --
-        [*] --> holdTimer
-        holdTimer --> holdTimer : щохвилини, hold_expires_at не минув
+        [*] --> slotHeld
+        slotHeld --> holdTimedOut : after(10 хв) [hold_expires_at настав]
     }
 
     pending --> holdCheck : handleWebhook(succeeded)

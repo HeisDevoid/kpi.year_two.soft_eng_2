@@ -13,6 +13,7 @@
 * `pending` -> `pending` (петля): PaymentGateway повертає failed, платіж фіксується як failed, але бронювання не падає і юзер може оплатити ше раз поки не вийшли 10 хвилин.
 - `pending` -> розгалуження `<<choice>>` по події `handleWebhook(succeeded)`: якщо `[hold_expires_at не минув]`, `BookingService` підтверджує бронювання (`confirmed`); `[інакше]` (час холду вже минув, `HoldExpired`) — підтвердження відхиляється і `Booking` переходить у `expired` (повернення коштів поза обсягом).
 * `pending` -> `expired` (фінальний стан): минає 10 хвилин без успішної оплати, HoldExpirationWorker викликає `expireBooking()`.
+- `expired` -> `expired` (самоперехід на пізній вебхук): якщо `handleWebhook(succeeded | failed)` надходить уже після переходу в `expired`, статус `Booking` залишається `expired` (повернення коштів у разі пізнього `succeeded` поза обсягом).
 * `pending` -> `cancelled` (фінальний стан): відвідувач сам натискає скасувати своє бронювання до оплати.
 * `confirmed` -> `cancelled` (фінальний стан): відвідувач скасовує своє вже підтверджене бронювання до початку слота.
 * `confirmed` -> `completed` (фінальний стан): настає час завершення бронювання (end_time < now()), HoldExpirationWorker викликає `completeBooking()` у BookingService.
@@ -37,5 +38,5 @@
 6. Перехід у `completed` можливий тільки зі стану `confirmed`, але не з `pending` чи `expired`.
 
 ## Поза обсягом
-* Процес повернення коштів (refund) після скасування підтвердженого бронювання `confirmed` -> `cancelled` не моделюється.
+- Процес повернення коштів (refund) після скасування підтвердженого бронювання `confirmed` -> `cancelled` або після пізнього вебхуку `succeeded` у стані `expired` не моделюється.
 * Відправка email або push-сповіщень при зміні статусів відкладена на наступну ітерацію.

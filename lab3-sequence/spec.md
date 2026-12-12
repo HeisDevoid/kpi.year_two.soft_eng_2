@@ -15,7 +15,7 @@
 ## Кроки по сценаріях
 S1. Успішне бронювання:
 * Visitor тисне забронювати в WebApp, той викликає createBooking() у BookingService.
-* BookingService перевіряє в Database години роботи коворкінгу і чи вільний стіл, записує Booking зі статусом pending (hold_expires_at = +10 хв) і повертає id бронювання.
+- BookingService перевіряє в Database активність місця (`getWorkspace()`, `is_active = true`), години роботи коворкінгу і чи вільний стіл, записує Booking зі статусом pending (hold_expires_at = +10 хв) і повертає id бронювання.
 - WebApp викликає initPayment() в PaymentService, той створює Payment (pending) в Database, викликає createCheckout() у PaymentGateway щоб отримати payment_url і повертає це посилання у WebApp.
 * Visitor оплачує в PaymentGateway, шлюз шле вебхук handleWebhook(succeeded) в PaymentService.
 * PaymentService оновлює Payment на succeeded і викликає confirmBooking() у BookingService, який міняє статус Booking на confirmed.
@@ -56,7 +56,7 @@ S8. Пізній колбек після expired:
 - PaymentService оновлює статус Payment у Database (`succeeded` або `failed`), перевіряє статус Booking (через getBooking() у BookingService або читання з Database), бачить що статус уже `expired`, і НЕ викликає confirmBooking() — статус Booking залишається `expired` (повернення коштів у разі пізнього `succeeded` поза обсягом).
 ## Критерії прийняття
 1. На кожен із 8 сценаріїв (S1-S8) зроблена окрема sequence-діаграма.
-2. У кожній діаграмі є хоча б один фрагмент alt, opt, loop або break; ранні виходи з помилкою у S2, S5, S6, S7 і S8 оформлені через фрагмент break або alt без дублювання кроків S1.
+2. У кожній діаграмі є хоча б один фрагмент alt, opt, loop або break; ранні виходи з помилкою у S2, S5, S6 і S7 оформлені через фрагмент break до створення бронювання, після якого йде стандартний потік створення бронювання та оплати; у S1–S6 розглядається активне робоче місце (`is_active = true`), а випадок `is_active = false` винесено в S7.
 3. Смуги активності (activation bars) не обриваються посеред гілок і коректно закриваються після повернення результату.
 4. Назви всіх повідомлень написані як методи (createBooking(), checkOverlap(), handleWebhook() і тд) без абстрактних фраз.
 5. Учасники, сутності та статуси (pending, confirmed, expired, succeeded, failed) повністю збігаються з Лаб 1 і Лаб 2.

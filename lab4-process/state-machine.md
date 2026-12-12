@@ -2,14 +2,13 @@
 
 Побудовано за `spec.md`. Паралельність показана двома регіонами всередині `pending`: перша подія, що виводить із `pending`, завершує обидва (див. ADR 0002).
 
+Перевірки `createBooking()` (`OutsideWorkingHours`, `SlotUnavailable`) — передумови до створення `Booking`, тому на діаграмі їх немає. Якщо передумови виконані, `Booking` створюється одразу в `pending` з `hold_expires_at = +10 хв`: це початковий перехід без події.
+
 ```mermaid
 stateDiagram-v2
-    state check <<choice>>
+    state holdCheck <<choice>>
 
-    [*] --> check : createBooking()
-    check --> [*] : [зачинено] OutsideWorkingHours
-    check --> [*] : [час зайнятий] SlotUnavailable
-    check --> pending : [вільно] hold_expires_at = +10 хв
+    [*] --> pending
 
     state pending {
         [*] --> requestingPayment
@@ -21,7 +20,9 @@ stateDiagram-v2
         holdTimer --> holdTimer : щохвилини, hold_expires_at не минув
     }
 
-    pending --> confirmed : handleWebhook(succeeded) [hold_expires_at не минув]
+    pending --> holdCheck : handleWebhook(succeeded)
+    holdCheck --> confirmed : [hold_expires_at не минув]
+    holdCheck --> expired : [інакше] HoldExpired
     pending --> expired : expireBooking() [hold_expires_at минув]
     pending --> cancelled : cancelBooking() [відвідувач]
     confirmed --> cancelled : cancelBooking() [відвідувач, до start_time]
@@ -43,8 +44,9 @@ stateDiagram-v2
 ## Досяжність і виходи
 | Стан | Як потрапити | Вихід |
 |------|--------------|-------|
-| `pending` | вільний слот у робочі години | `confirmed`, `expired`, `cancelled` |
-| `confirmed` | успішний вебхук вчасно | `completed`, `cancelled` |
-| `expired` | минув `hold_expires_at` | кінцевий |
+| `pending` | початковий перехід `[*] --> pending` без події (передумови `createBooking()` виконані) | `holdCheck`, `expired`, `cancelled` |
+| `holdCheck` (`<<choice>>`, псевдостан) | `handleWebhook(succeeded)` з `pending` | `[hold_expires_at не минув]` → `confirmed`, `[інакше]` → `expired`; guard-и взаємовиключні, `[інакше]` покриває решту, тож тупика немає |
+| `confirmed` | з `holdCheck` за `[hold_expires_at не минув]` | `completed`, `cancelled` |
+| `expired` | `expireBooking()` з `pending` або з `holdCheck` за `[інакше]` (`HoldExpired`) | кінцевий |
 | `cancelled` | скасування з `pending` або `confirmed` | кінцевий |
 | `completed` | лише з `confirmed` | кінцевий |

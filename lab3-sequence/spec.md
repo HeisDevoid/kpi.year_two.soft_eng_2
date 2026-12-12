@@ -19,8 +19,7 @@ S1. Успішне бронювання:
 - WebApp викликає initPayment() в PaymentService, той створює Payment (pending) в Database, викликає createCheckout() у PaymentGateway щоб отримати payment_url і повертає це посилання у WebApp.
 * Visitor оплачує в PaymentGateway, шлюз шле вебхук handleWebhook(succeeded) в PaymentService.
 * PaymentService оновлює Payment на succeeded і викликає confirmBooking() у BookingService, який міняє статус Booking на confirmed.
-- Після повернення зі шлюзу WebApp викликає getPaymentStatus() в PaymentService: якщо бронювання підтверджене (confirmed), показує відвідувачу підтвердження бронювання, а якщо час холду вийшов (HoldExpired / expired), поgit add lab3-sequence/spec.md
-git commit -m "l3 add createCheckout call to PaymentGateway in spec"казує повідомлення що час на оплату минув і НЕ показує підтвердження confirmed.
+- Після повернення зі шлюзу WebApp викликає getPaymentStatus() в PaymentService: якщо бронювання підтверджене (confirmed), показує відвідувачу підтвердження бронювання, а якщо час холду вийшов (HoldExpired / expired), показує повідомлення що час на оплату минув і НЕ показує підтвердження confirmed.
 
 S2. Час вже зайнятий:
 * Visitor вибирає час і натискає забронювати в WebApp -> createBooking() в BookingService.

@@ -33,8 +33,8 @@ S3. Картку відхилили:
 * Після повернення зі шлюзу WebApp викликає getPaymentStatus() в PaymentService і пропонує спробувати оплатити ше раз поки не вийшли 10 хв.
 
 S4. Не оплачено за 10 хвилин:
-* HoldExpirationWorker запускається по таймеру і викликає findExpiredPending() в Database.
-* Якщо є записи де статус pending і hold_expires_at < now(), воркер для кожного в циклі викликає expireBooking() у BookingService, який міняє статус на expired щоб звільнити стіл.
+- HoldExpirationWorker запускається по таймеру і викликає findExpiredPending() у BookingService (без прямого доступу до Database), а вже BookingService читає прострочені записи (статус pending і hold_expires_at < now()) з Database.
+- Якщо такі записи є, воркер для кожного в циклі викликає expireBooking() у BookingService, який міняє статус на expired у Database щоб звільнити стіл.
 
 S5. Коворкінг зачинений:
 * Visitor відправляє запит через WebApp -> createBooking() в BookingService.

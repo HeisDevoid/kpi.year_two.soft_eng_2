@@ -8,7 +8,7 @@
 * оплата: запит посилання, очікування вебхука, невдала оплата і необов'язковий повтор;
 * утримання слота: 10 хвилин до `hold_expires_at`.
 
-Вийти з `pending` можна по першій із подій: `handleWebhook(succeeded)`, `expireBooking()` від HoldExpirationWorker або `cancelBooking()` від відвідувача. Як показати цю паралельність на машині станів так, щоб перша подія виходу одразу переводила `Booking` далі, не чекаючи іншої гілки?
+Вийти з `pending` можна по першій із подій: `handleWebhook(succeeded)`, `expireBooking()` від HoldExpirationWorker або `cancelBooking(reason)` від відвідувача. Як показати цю паралельність на машині станів так, щоб перша подія виходу одразу переводила `Booking` далі, не чекаючи іншої гілки?
 
 ## Decision Drivers
 * Перша подія виходу з `pending` має одразу переводити `Booking` у `confirmed`, `expired` або `cancelled` (розділ «Стани і переходи» в `spec.md`).
@@ -27,10 +27,10 @@
 Регіони в `state-machine.md`:
 * Регіон оплати: `requestingPayment` → `awaitingWebhook` по `initPayment()`, `awaitingWebhook` → `paymentFailed` по `handleWebhook(failed)`, `paymentFailed` → `requestingPayment` по необов'язковому `retryPayment() / initPayment()`, самоперехід `requestingPayment` по таймауту.
 * Регіон утримання: `slotHeld` → `holdTimedOut` по `after(10 хв) [hold_expires_at настав]`.
-* Виходи від межі `pending`: `handleWebhook(succeeded)` → `<<choice>>` `holdCheck` (`[hold_expires_at не минув]` → `confirmed`, `[інакше]` → `expired`), `expireBooking()` → `expired`, `cancelBooking()` → `cancelled`.
+* Виходи від межі `pending`: `handleWebhook(succeeded)` → `<<choice>>` `holdCheck` (`[hold_expires_at не минув]` → `confirmed`, `[інакше]` → `expired`), `expireBooking()` → `expired`, `cancelBooking(reason)` → `cancelled` (із записом `cancellation_reason`).
 
 ### Consequences
-* Good: `handleWebhook(succeeded)`, `expireBooking()` і `cancelBooking()` виводять із `pending` одразу, незалежно від того, у якому стані інший регіон.
+* Good: `handleWebhook(succeeded)`, `expireBooking()` і `cancelBooking(reason)` виводять із `pending` одразу, незалежно від того, у якому стані інший регіон.
 * Good: після `handleWebhook(failed)` регіон оплати чекає в `paymentFailed`, а регіон утримання тим часом іде до `holdTimedOut`.
 * Good: випадок, коли оплата прийшла вже після холду, але до `expireBooking()` (регіон утримання в `holdTimedOut`), закриває `holdCheck`: guard `[інакше]` веде в `expired`.
 * Bad: `holdTimedOut` лише фіксує, що час вийшов. Сам вихід у `expired` робить `expireBooking()` від воркера, тож статус у БД може відставати до хвилини (ADR 0001 Лаб 3).

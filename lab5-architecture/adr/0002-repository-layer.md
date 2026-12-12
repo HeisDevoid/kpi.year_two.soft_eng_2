@@ -4,7 +4,7 @@
 * Date: 2026-12-12
 
 ## Context and Problem Statement
-У шаровому моноліті (ADR 0001) `BookingService` і `PaymentService` читають і записують сутності Лаб 1 `Coworking`, `Workspace`, `Booking` і `Payment`. Для цього використовуються методи з Лаб 3: `getWorkingHours()`, `checkOverlap()`, `insertBooking()`, `getBooking()`, `updateBooking()`, `insertPayment()`, `updatePayment()`, `getPaymentAndBooking()`, а також `findExpiredPending()` і новий `findFinished()` для `HoldExpirationWorker`. Треба вирішити дві речі:
+У шаровому моноліті (ADR 0001) `BookingService` і `PaymentService` читають і записують сутності Лаб 1 `Coworking`, `Workspace`, `Booking` і `Payment`. Для цього використовуються методи з Лаб 3: `getWorkspace()`, `getWorkingHours()`, `checkOverlap()`, `insertBooking()`, `getBooking()`, `updateBooking()`, `insertPayment()`, `updatePayment()`, `getPaymentAndBooking()`, а також `findExpiredPending()` і новий `findFinished()` для `HoldExpirationWorker`. Треба вирішити дві речі:
 * де живуть SQL-запити;
 * чи залежать сервіси від шару доступу до даних через окремий іменований інтерфейс.
 
@@ -58,7 +58,7 @@
 ## More Information
 * **Що змінилося.** Попередня версія цього ADR (2026-12-08) обирала «окремий шар BookingRepository з інтерфейсом IRepository». Після оновлення `spec.md` за Темою 11 `IRepository` і `IDbConnection` прибрано зі `spec.md` і `component-diagram.md`. Рішення про окремий шар доступу до даних не змінилося, зник лише зайвий інтерфейс. Назву файлу збережено.
 * **Методи за споживачами:**
-  * `BookingService` викликає `getWorkingHours()`, `checkOverlap()`, `insertBooking()`, `getBooking()`, `updateBooking()`, `findExpiredPending()`, `findFinished()`;
+  * `BookingService` викликає `getWorkspace()`, `getWorkingHours()`, `checkOverlap()`, `insertBooking()`, `getBooking()`, `updateBooking()`, `findExpiredPending()`, `findFinished()`;
   * `PaymentService` викликає `insertPayment()`, `updatePayment()`, `getPaymentAndBooking()`.
 * **Коли переглянути:** якщо в обсяг увійде заміна СУБД або друге сховище, чи знадобляться ізольовані unit-тести сервісів без бази. Тоді варто виділити інтерфейс репозиторію саме на цій межі.
 * **Пов'язане:** ADR 0001 (шаровий моноліт), `spec.md` (критерії 1, 3, 4, 6), `component-diagram.md` (таблиця «Внутрішні залежності»).

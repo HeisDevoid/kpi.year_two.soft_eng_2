@@ -71,7 +71,7 @@ flowchart TB
 ## Інтерфейси
 | Інтерфейс | Методи | Надає | Використовує |
 |-----------|--------|-------|--------------|
-| `IBookingApi` | `createBooking()`, `cancelBooking()` | BackendAPI | WebApp |
+| `IBookingApi` | `createBooking()`, `cancelBooking(reason)` | BackendAPI | WebApp |
 | `IPaymentApi` | `initPayment()`, `getPaymentStatus()` | BackendAPI | WebApp |
 | `IWebhookReceiver` | `handleWebhook()` | BackendAPI (через порт `webhook in`) | PaymentGateway |
 | `IPaymentGateway` | `createCheckout()` | PaymentGateway | PaymentService (через порт `payment out`) |
@@ -81,12 +81,12 @@ flowchart TB
 
 | Залежність | Методи | Звідки |
 |------------|--------|--------|
-| BackendAPI → BookingService | `createBooking()`, `cancelBooking()` | Лаб 3 (S1, S2, S5, S6), Лаб 4 (`→ cancelled`) |
-| BackendAPI → PaymentService | `initPayment()`, `getPaymentStatus()`, `handleWebhook()` | Лаб 3 (S1, S3, S6), Лаб 4 (`handleWebhook()`) |
+| BackendAPI → BookingService | `createBooking()`, `cancelBooking(reason)` | Лаб 3 (S1, S2, S5–S7), Лаб 4 (`→ cancelled`) |
+| BackendAPI → PaymentService | `initPayment()`, `getPaymentStatus()`, `handleWebhook()` | Лаб 3 (S1–S3, S5, S6, S8), Лаб 4 (`handleWebhook()`) |
 | PaymentService → BookingService | `confirmBooking()` | Лаб 3 (S1), Лаб 4 (`pending → confirmed` після `handleWebhook(succeeded)`) |
 | HoldExpirationWorker → BookingService | `findExpiredPending()`, `expireBooking()`, `findFinished()`, `completeBooking()` | Лаб 3 (S4), Лаб 4 (`→ expired`, `→ completed`); `findFinished()` новий |
-| BookingService → BookingRepository | `getWorkingHours()`, `checkOverlap()`, `insertBooking()`, `getBooking()`, `updateBooking()`, `findExpiredPending()`, `findFinished()` | Лаб 3 (S1, S2, S4–S6), Лаб 4 |
-| PaymentService → BookingRepository | `insertPayment()`, `updatePayment()`, `getPaymentAndBooking()` | Лаб 3 (S1, S3, S6) |
+| BookingService → BookingRepository | `getWorkspace()`, `getWorkingHours()`, `checkOverlap()`, `insertBooking()`, `getBooking()`, `updateBooking()`, `findExpiredPending()`, `findFinished()` | Лаб 3 (S1, S2, S4–S7), Лаб 4 |
+| PaymentService → BookingRepository | `insertPayment()`, `updatePayment()`, `getPaymentAndBooking()` | Лаб 3 (S1–S3, S5, S6, S8) |
 | BookingRepository → Database | SQL-запити до `Coworking`, `Workspace`, `Booking`, `Payment` | Лаб 1 (сутності), Лаб 3 |
 
 ## Порти на межі системи
@@ -98,17 +98,17 @@ flowchart TB
 ## Трасування до попередніх лаб
 | Компонент | Шар | Звідки |
 |-----------|-----|--------|
-| WebApp | UI | Лаб 3 (S1–S3, S5, S6) |
+| WebApp | UI | Лаб 3 (S1–S3, S5–S7) |
 | BackendAPI | API | новий: єдина точка входу для WebApp і вебхуків |
-| BookingService | сервіси | Лаб 3 (S1, S2, S4–S6), Лаб 4 (переходи станів) |
-| PaymentService | сервіси | Лаб 3 (S1, S3, S6), Лаб 4 (повідомлення) |
+| BookingService | сервіси | Лаб 3 (S1, S2, S4–S7), Лаб 4 (переходи станів) |
+| PaymentService | сервіси | Лаб 3 (S1–S3, S5, S6, S8), Лаб 4 (повідомлення) |
 | HoldExpirationWorker | сервіси | Лаб 3 (S4), Лаб 4 (`expireBooking()`, `completeBooking()`) |
 | BookingRepository | доступ до даних | новий: ізолює сервіси від SQL; зберігає сутності Лаб 1 |
 | Database | дані | Лаб 3, сутності Лаб 1 |
 | PaymentGateway | зовнішній | Лаб 2 (актор), Лаб 3 і 4 (вебхук) |
 
 ### Поза обсягом діаграми
-Діаграма покриває лише основний потік бронювання й оплати (див. «Поза обсягом» у `spec.md`): прецеденти Лаб 2 `UC2` з включеним `UC3` (Лаб 3, S1–S6) і `UC5` (Лаб 4, `cancelBooking()`), а також сутності Лаб 1 `Coworking`, `Workspace`, `Booking`, `Payment`. Саме їх означає «сутності Лаб 1» у таблиці вище. Свідомо не мають компонентів:
+Діаграма покриває лише основний потік бронювання й оплати (див. «Поза обсягом» у `spec.md`): прецеденти Лаб 2 `UC2` з включеним `UC3` (Лаб 3, S1–S8) і `UC5` (Лаб 4, `cancelBooking(reason)`), а також сутності Лаб 1 `Coworking`, `Workspace`, `Booking`, `Payment`. Саме їх означає «сутності Лаб 1» у таблиці вище. Свідомо не мають компонентів:
 
 - Прецеденти Лаб 2: `UC1` «Переглянути коворкінги та вільні місця» / `UC4` «Фільтрувати місця за зручностями», `UC6` «Залишити відгук про коворкінг» / `UC8` «Переглянути відгуки», `UC7` «Керувати коворкінгами та місцями».
 - Сутності Лаб 1: `User` (облік і авторизація користувачів поза обсягом, `Booking.user_id` лише зберігається), `Amenity` (зручності для фільтра `UC4`), `Review` (відгуки `UC6`/`UC8`).

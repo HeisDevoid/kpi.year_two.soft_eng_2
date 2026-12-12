@@ -4,11 +4,15 @@
 
 Стрілка `A -->|I| B` означає: **A використовує** інтерфейс `I`, який **надає B**.
 
+Зовнішній `PaymentGateway` взаємодіє з DeskBook лише через два порти на межі системи (білі вузли з товстою рамкою; Mermaid не ставить вузли на саму рамку, тому вони стоять біля її краю): вихідний `payment out` і вхідний `webhook in`. Інтерфейс підписано на відрізку, що перетинає межу; пунктир — асинхронний вебхук. Усередині межі всі залежності йдуть згори вниз і не утворюють циклів.
+
 ```mermaid
 flowchart TB
     PG[[PaymentGateway]]
 
     subgraph DeskBook["Межа системи DeskBook · шаровий моноліт"]
+        WI["webhook in"]:::port
+        PO["payment out"]:::port
         subgraph L1["Шар 1 · UI"]
             WEB[WebApp]
         end
@@ -29,15 +33,19 @@ flowchart TB
     end
 
     WEB -->|"IBookingApi<br/>IPaymentApi"| API
-    PG -->|"IWebhookReceiver"| API
+    PG -.->|"IWebhookReceiver"| WI
+    WI --> API
     API -->|"IPaymentService"| PS
     API -->|"IBookingService"| BS
     PS -->|"IBookingService"| BS
-    PS -->|"IPaymentGateway"| PG
+    PS --> PO
+    PO -->|"IPaymentGateway"| PG
     HEW -->|"IBookingService"| BS
     PS -->|"IRepository"| REPO
     BS -->|"IRepository"| REPO
     REPO -->|"IDbConnection"| DB
+
+    classDef port fill:#ffffff,stroke:#333333,stroke-width:2px
 ```
 
 ## Інтерфейси
@@ -51,6 +59,12 @@ flowchart TB
 | `IRepository` | `getWorkingHours()`, `checkOverlap()`, `getBooking()`, `insertBooking()`, `updateBooking()`, `insertPayment()`, `updatePayment()`, `getPaymentAndBooking()`, `findExpiredPending()`, `findFinished()` | BookingRepository | BookingService, PaymentService |
 | `IPaymentGateway` | `createCheckout()` | PaymentGateway | PaymentService |
 | `IDbConnection` | SQL-запити | Database | BookingRepository |
+
+## Порти на межі системи
+| Порт | Напрям | Інтерфейс | Усередині DeskBook | Зовні |
+|------|--------|-----------|--------------------|-------|
+| `payment out` | вихідний | `IPaymentGateway` (`createCheckout()`) | PaymentService | PaymentGateway |
+| `webhook in` | вхідний, асинхронний вебхук | `IWebhookReceiver` (`handleWebhook()`) | BackendAPI | PaymentGateway |
 
 ## Трасування до попередніх лаб
 | Компонент | Шар | Звідки |

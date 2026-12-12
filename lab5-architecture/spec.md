@@ -1,33 +1,33 @@
 # spec - Завдання 5: архітектура (component diagram) DeskBook
 
 ## Намір
-Показати компоненти основного потоку бронювання та оплати системи DeskBook (сценарії S1–S6 Лаб 3 і життєвий цикл `Booking` із Лаб 4) по шарах, ключові інтерфейси та межу системи.
+Показати компоненти основного потоку бронювання та оплати системи DeskBook (сценарії S1–S8 Лаб 3 і життєвий цикл `Booking` із Лаб 4) по шарах, ключові інтерфейси та межу системи.
 
 ## Компоненти
 Обраний стиль архітектури — **шаровий моноліт (Layered Monolith)** із п'ятьма горизонтальними шарами (UI, API, сервіси, доступ до даних, база) без вертикального поділу на автономні доменні модулі:
-* WebApp (UI шар): фронтенд у браузері, через який відвідувач вибирає стіл, створює бронювання і дивиться статус оплати.
-* BackendAPI (API шар): приймає HTTP запити від WebApp і вебхуки від платіжного шлюзу та маршрутизує їх у потрібні сервіси.
-* BookingService (сервісний шар): бізнес-логіка створення, підтвердження, скасування і завершення бронювань.
-* PaymentService (сервісний шар): створення платежів, перевірка статусу оплати і обробка вебхуків від шлюзу.
-* HoldExpirationWorker (фоновий компонент у бекенді): запускається по розкладу раз на хвилину всередині бекенд-застосунку і перевіряє прострочені бронювання та закінчення візитів.
-* BookingRepository (шар доступу до даних): читає та зберігає сутності Coworking, Workspace, Booking і Payment в базі, щоб сервіси не ходили в SQL напряму.
-* Database (шар даних): реляційна база даних DeskBook.
+- WebApp (UI шар): фронтенд у браузері, через який відвідувач вибирає стіл, створює бронювання і дивиться статус оплати.
+- BackendAPI (API шар): приймає HTTP запити від WebApp і вебхуки від платіжного шлюзу та маршрутизує їх у потрібні сервіси.
+- BookingService (сервісний шар): бізнес-логіка створення, підтвердження, скасування і завершення бронювань.
+- PaymentService (сервісний шар): створення платежів, перевірка статусу оплати і обробка вебхуків від шлюзу.
+- HoldExpirationWorker (фоновий компонент у бекенді): запускається по розкладу раз на хвилину всередині бекенд-застосунку і перевіряє прострочені бронювання та закінчення візитів.
+- BookingRepository (шар доступу до даних): читає та зберігає сутності Coworking, Workspace, Booking і Payment в базі, щоб сервіси не ходили в SQL напряму.
+- Database (шар даних): реляційна база даних DeskBook.
 
 ## Інтерфейси та внутрішні залежності
 Іменовані інтерфейси (lollipop / socket) вводимо лише на межах, де передбачено зміну постачальника або зовнішній контракт:
-- `IBookingApi` (методи `createBooking()`, `cancelBooking()`): надає `BackendAPI`, використовує `WebApp` (HTTP-контракт UI ↔ API, дозволяє додати інший клієнт, наприклад мобільний застосунок).
+- `IBookingApi` (методи `createBooking()`, `cancelBooking(reason)`): надає `BackendAPI`, використовує `WebApp` (HTTP-контракт UI ↔ API, дозволяє додати інший клієнт, наприклад мобільний застосунок).
 - `IPaymentApi` (методи `initPayment()`, `getPaymentStatus()`): надає `BackendAPI`, використовує `WebApp` (HTTP-контракт UI ↔ API).
 - `IPaymentGateway` (метод `createCheckout()`): надає зовнішній `PaymentGateway`, використовує `PaymentService` через порт `payment out` (дозволяє замінити платіжного провайдера без переписування бізнес-логіки).
 - `IWebhookReceiver` (метод `handleWebhook()`): надає `BackendAPI` через порт `webhook in`, викликає зовнішній `PaymentGateway`.
 
 Внутрішні залежності всередині шарового моноліту не оформлюємо як окремі інтерфейси (постачальників усередині одного процесу не підміняємо, заміна СУБД поза обсягом) — показуємо звичайними стрілками залежності:
-- `BackendAPI` → `BookingService` (`createBooking()`, `cancelBooking()`), `BackendAPI` → `PaymentService` (`initPayment()`, `getPaymentStatus()`, `handleWebhook()`).
+- `BackendAPI` → `BookingService` (`createBooking()`, `cancelBooking(reason)`), `BackendAPI` → `PaymentService` (`initPayment()`, `getPaymentStatus()`, `handleWebhook()`).
 - `PaymentService` → `BookingService` (`confirmBooking()`), `HoldExpirationWorker` → `BookingService` (`findExpiredPending()`, `expireBooking()`, `findFinished()`, `completeBooking()`).
-- `BookingService`, `PaymentService` → `BookingRepository` (операції читання/запису `Coworking`, `Workspace`, `Booking`, `Payment`).
+- `BookingService`, `PaymentService` → `BookingRepository` (операції читання/запису `Coworking`, `Workspace` — зокрема `getWorkspace()` для перевірки `is_active`, `Booking`, `Payment`).
 - `BookingRepository` → `Database` (SQL-запити, без штучного `IDbConnection`).
 
 ## Зовнішні інтеграції і межа системи
-* Усі 7 компонентів вище (WebApp, BackendAPI, BookingService, PaymentService, HoldExpirationWorker, BookingRepository, Database) знаходяться всередині межі системи DeskBook.
+- Усі 7 компонентів вище (WebApp, BackendAPI, BookingService, PaymentService, HoldExpirationWorker, BookingRepository, Database) знаходяться всередині межі системи DeskBook.
 - Зовні межі системи є один зовнішній сервіс — `PaymentGateway` (платіжний шлюз). Взаємодія через межу системи оформлена двома окремими портами:
   - вихідний порт `payment out`: `PaymentService` викликає зовнішній інтерфейс `IPaymentGateway` (`createCheckout()`);
   - вхідний порт `webhook in`: `PaymentGateway` надсилає асинхронний вебхук на інтерфейс `IWebhookReceiver` (`handleWebhook()`), який надає `BackendAPI`.
@@ -42,8 +42,8 @@
 6. Сервіси не звертаються до Database напряму в обхід BookingRepository.
 
 ## Поза обсягом
-* Авторизація, реєстрація та перевірка JWT токенів.
-* Інфраструктура розгортання (Docker, балансувальники, CDN, реплікація бази) і масштабування.
-* Відправка email або push-сповіщень.
+- Авторизація, реєстрація та перевірка JWT токенів.
+- Інфраструктура розгортання (Docker, балансувальники, CDN, реплікація бази) і масштабування.
+- Відправка email або push-сповіщень.
 - Перегляд коворкінгів та вільних місць (`UC1`), фільтрація за зручностями (`UC4`), відгуки відвідувачів (`UC6`/`UC8`) та адміністрування коворкінгів (`UC7`), а також пов'язані з ними сутності Лаб 1 (`User`, `Amenity`, `Review`) — для цієї архітектурної ітерації обмежено основним потоком бронювання й оплати.
 - Міжлабні розбіжності у діаграмах послідовності Лаб 3 (`findExpiredPending()` у S4 та `createCheckout()` у S1/S3) виправлено в окремій гілці `lab3-sequence` (PR #3).

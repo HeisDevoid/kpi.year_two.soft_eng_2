@@ -4,13 +4,13 @@
 DeskBook це сервіс для онлайн бронювання столів і переговорних кімнат у коворкінгах. Ним користуються відвідувачі щоб знайти і оплатити вільне місце, та адміни коворкінгів щоб додавати локації, місця і дивитись відгуки. Ця модель описує основні сутності сервісу і звязки між ними.
 
 ## Сутності
-* User (Користувач): id, email, full_name, phone, role (visitor / admin), created_at.
-* Coworking (Коворкінг): id, name, address, city, open_time, close_time.
-* Workspace (Місце): id, coworking_id, title, type (desk / meeting_room), hourly_rate, capacity, is_active.
-* Amenity (Зручність): id, name (монітор, проектор, розетка, кава), icon_code.
-* Booking (Бронювання): id, user_id, workspace_id, start_time, end_time, total_price, status (pending / confirmed / cancelled / completed / expired), hold_expires_at, created_at.
-* Payment (Оплата): id, booking_id, amount, currency, status (pending / succeeded / failed), provider_tx_id, paid_at.
-* Review (Відгук): id, user_id, coworking_id, rating (1-5), comment, created_at.
+- User (Користувач): email, full_name, phone, role (visitor / admin), created_at.
+- Coworking (Коворкінг): name, address, city, open_time, close_time.
+- Workspace (Місце): title, type (desk / meeting_room), hourly_rate, capacity, is_active.
+- Amenity (Зручність): name (монітор, проектор, розетка, кава), icon_code.
+- Booking (Бронювання): start_time, end_time, total_price, status (pending / confirmed / cancelled / completed / expired), hold_expires_at, cancellation_reason, created_at.
+- Payment (Оплата): amount, currency, status (pending / succeeded / failed), provider_tx_id, paid_at.
+- Review (Відгук): rating (1-5), comment, created_at.
 
 ## Звязки
 * Один Coworking має багато Workspace, кожне місце відноситься до одного коворкінгу (1:N).
@@ -18,15 +18,17 @@ DeskBook це сервіс для онлайн бронювання столів
 * Одне Workspace має багато Booking в різний час (1:N).
 * Workspace і Amenity мають звязок багато до багатьох (M:N): у місця є різні зручності, і одна зручність є на багатьох місцях.
 * Одне Booking може мати кілька Payment (наприклад якщо картку відхилили і людина платить ще раз), кожна оплата привязана до одного бронювання (1:N).
-* Один User залишає багато Review про коворкінги, і у Coworking є багато відгуків (1:N з обох сторін).
+- Одне Booking може мати щонайбільше один Review (1:0..1): відгук прив'язаний до конкретного бронювання, щоб його міг залишити лише користувач, який бронював місце (також Review відноситься до User і Coworking як 1:N).
 
 ## Критерії прийняття
 1. Немає сполучних таблиць для звязків M:N (наприклад без workspace_amenities, звязок йде напряму).
 2. Дані про оплату лежать окремо в Payment а не в Booking, щоб зберігати історію невдалих спроб оплати.
-3. Всі id мають однаковий тип даних (UUID) у всіх сутностях.
+3. Концептуальна ER-діаграма містить лише бізнес-атрибути сутностей без технічних сурогатних ключів (id) та зовнішніх ключів (*_id), оскільки зв'язки передаються кардинальностями.
 4. Назви сутностей і полів в спеці і на діаграмі повністю співпадають (англійською, snake_case).
 5. На діаграмі правильно вказані кардинальності з обох сторін кожного звязку (наприклад у бронювання може бути 0 оплат спочатку).
 6. Неоплачене бронювання (pending) тримає місце 10 хвилин (hold_expires_at), потім отримує статус expired і слот звільняється.
+7. Відгук (Review) обов'язково прив'язаний до бронювання (Booking 1:0..1 Review), щоб виключити відгуки без факту бронювання.
+8. Сутність Booking містить необов'язковий атрибут cancellation_reason для фіксації причини при переході у статус cancelled.
 
 ## Поза обсягом
 * Абонементи і знижки: в першій версії рахуємо тільки погодинну оплату по hourly_rate, щоб не ускладнювати логіку.

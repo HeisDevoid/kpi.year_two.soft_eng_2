@@ -1,36 +1,43 @@
 # Use Case діаграма DeskBook
 
-```mermaid
-flowchart LR
-    Visitor([Visitor])
-    Admin([Admin])
-    PG([Payment Gateway])
+```plantuml
+@startuml
+left to right direction
 
-    Admin -->|"узагальнення"| Visitor
+actor Visitor
+actor Admin
+actor "Payment Gateway" as PG
 
-    subgraph DeskBook["Система DeskBook"]
-        UC1([UC1. Переглянути коворкінги та вільні місця])
-        UC2([UC2. Забронювати місце])
-        UC3([UC3. Оплатити бронювання])
-        UC4([UC4. Фільтрувати місця за зручностями])
-        UC5([UC5. Скасувати своє бронювання])
-        UC6([UC6. Залишити відгук про коворкінг])
-        UC7([UC7. Керувати коворкінгами та місцями])
-        UC8([UC8. Переглянути відгуки])
-    end
+Admin -|> Visitor
 
-    Visitor --- UC1
-    Visitor --- UC2
-    Visitor --- UC3
-    Visitor --- UC5
-    Visitor --- UC6
-    Admin --- UC7
-    Admin --- UC8
-    UC3 --- PG
+rectangle "DeskBook" {
+  usecase "UC1. Переглянути коворкінги та вільні місця" as UC1
+  usecase "UC2. Забронювати місце" as UC2
+  usecase "UC3. Оплатити бронювання" as UC3
+  usecase "UC4. Фільтрувати місця за зручностями" as UC4
+  usecase "UC5. Скасувати своє бронювання" as UC5
+  usecase "UC6. Залишити відгук про коворкінг" as UC6
+  usecase "UC7. Керувати коворкінгами та місцями" as UC7
+  usecase "UC8. Переглянути відгуки" as UC8
+}
 
-    UC2 -. "«include»" .-> UC3
-    UC4 -. "«extend»" .-> UC1
+Visitor -- UC1
+Visitor -- UC2
+Visitor -- UC3
+Visitor -- UC5
+Visitor -- UC6
+Admin -- UC7
+Admin -- UC8
+UC3 -- PG
+
+UC2 ..> UC3 : <<include>>
+UC4 ..> UC1 : <<extend>>
+@enduml
 ```
+
+Рендер (згенеровано з PlantUML-опису вище на сервері plantuml.com, бо GitHub не відображає PlantUML-блоки):
+
+![UC-діаграма DeskBook](use-cases.png)
 
 - `Admin → Visitor`: узагальнення (адмін наслідує все, що вміє відвідувач).
 - `UC2 → UC3` «include»: бронювання завжди включає оплату.

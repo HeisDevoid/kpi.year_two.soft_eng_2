@@ -4,19 +4,21 @@
 | ID | Вимога |
 |----|--------|
 | FR-01 | WHEN Visitor надсилає запит на бронювання Workspace на інтервал [start_time, end_time), система SHALL перевірити перетин із Booking цього Workspace зі статусом confirmed або pending, у якого hold_expires_at ще не минув. Кінець інтервалу не входить у нього. |
-| FR-02 | IF інтервал перетинається з таким Booking, THEN система SHALL відхилити запит і не створювати Booking. |
+| FR-02 | IF інтервал перетинається з таким Booking, THEN система SHALL відхилити запит, не створювати Booking, показати повідомлення, що час зайнятий, і попросити вибрати інший час. |
 | FR-03 | IF інтервал виходить за межі open_time–close_time Coworking, THEN система SHALL не створювати Booking і повідомити причину. |
-| FR-04 | WHEN інтервал вільний і в межах робочих годин, система SHALL створити Booking зі статусом pending, total_price = hourly_rate × тривалість у годинах і hold_expires_at = created_at + 10 хв. |
+| FR-04 | WHEN інтервал вільний і в межах робочих годин, а Workspace має is_active = true, система SHALL створити Booking зі статусом pending, total_price = hourly_rate × тривалість у годинах і hold_expires_at = created_at + 10 хв. |
 | FR-05 | WHEN створено Booking зі статусом pending, система SHALL створити Payment зі статусом pending і перенаправити Visitor на Payment Gateway. |
-| FR-06 | WHEN Payment Gateway надсилає succeeded WHILE Booking має статус pending і hold_expires_at не минув, система SHALL встановити Payment succeeded, записати paid_at і встановити Booking confirmed. |
-| FR-07 | WHEN Payment Gateway надсилає failed, система SHALL встановити Payment failed і залишити Booking у статусі pending. |
+| FR-06 | WHILE Booking має статус pending і hold_expires_at не минув, WHEN Payment Gateway надсилає succeeded, система SHALL встановити Payment succeeded, записати paid_at і встановити Booking confirmed. |
+| FR-07 | WHILE Booking має статус pending, WHEN Payment Gateway надсилає failed, система SHALL встановити Payment failed і залишити Booking у статусі pending. |
 | FR-08 | WHILE Booking має статус pending і hold_expires_at не минув, WHEN Visitor повторює оплату, система SHALL створити новий Payment зі статусом pending. |
-| FR-09 | IF настає hold_expires_at і в Booking немає Payment зі статусом succeeded, THEN система SHALL встановити Booking expired і звільнити слот. |
+| FR-09 | WHEN настає hold_expires_at, а Booking має статус pending і не має Payment зі статусом succeeded, система SHALL встановити Booking expired і звільнити слот. |
+| FR-10 | WHEN Visitor надсилає запит на бронювання Workspace, у якого is_active = false, система SHALL відхилити запит незалежно від вибраного інтервалу, не створювати Booking і повідомити, що місце недоступне для бронювання. |
+| FR-11 | WHILE Booking має статус expired, WHEN Payment Gateway надсилає succeeded або failed, система SHALL залишити Booking у статусі expired і не переводити його в pending чи confirmed. |
 
 ## Нефункціональні вимоги
 | ID | Вимога |
 |----|--------|
-| NFR-01 | Продуктивність: пошук вільних місць і створення бронювання відповідають не довше 1,5 с при навантаженні до 100 одночасних користувачів. |
+| NFR-01 | Продуктивність: пошук вільних місць і створення бронювання відповідають не довше 1,5 с (p95) при навантаженні щонайменше 100 одночасних користувачів. Умови вимірювання: профіль 70% пошуку, 20% створення бронювання, 10% інших дій, тривалість 10 хв. При перевищенні 100 одночасних користувачів система не падає, а ставить нові запити в чергу або повертає контрольовану відмову (HTTP 429/503) замість зависання. |
 | NFR-02 | Безпека: номери карток і CVV не зберігаються в базі; оплата через редірект на Payment Gateway по HTTPS (TLS 1.2+). |
 | NFR-03 | Сумісність: останні 2 версії Chrome, Firefox і Safari на десктопі та мобільних, ширина екрана від 360 px. |
 | NFR-04 | Локалізація: 100% текстів інтерфейсу і повідомлень про помилки українською мовою. |
@@ -29,16 +31,18 @@ NFR на діаграму не наносяться і не трасуються
 - Повернення коштів, якщо succeeded прийшов уже після expired, відкладено на потім.
 
 ## Матриця трасування
-| Вимога | S1 | S2 | S3 | S4 | S5 | S6 | UC |
-|--------|----|----|----|----|----|----|----|
-| FR-01 | ✔ | ✔ | | | | ✔ | UC2 |
-| FR-02 | | ✔ | | | | | UC2 |
-| FR-03 | | | | | ✔ | | UC2 |
-| FR-04 | ✔ | | | | | ✔ | UC2 |
-| FR-05 | ✔ | | | | | | UC2, UC3 |
-| FR-06 | ✔ | | | | | | UC3 |
-| FR-07 | | | ✔ | | | | UC3 |
-| FR-08 | | | ✔ | | | | UC3 |
-| FR-09 | | | | ✔ | | | UC2 |
+| Вимога | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | UC |
+|--------|----|----|----|----|----|----|----|----|----|
+| FR-01 | ✔ | ✔ | | | | ✔ | | | UC2 |
+| FR-02 | | ✔ | | | | | | | UC2 |
+| FR-03 | | | | | ✔ | | | | UC2 |
+| FR-04 | ✔ | ✔ | | | | ✔ | | | UC2 |
+| FR-05 | ✔ | | | | | | | | UC2, UC3 |
+| FR-06 | ✔ | | | | | | | | UC3 |
+| FR-07 | | | ✔ | | | | | | UC3 |
+| FR-08 | | | ✔ | | | | | | UC3 |
+| FR-09 | | | | ✔ | | | | | UC2 |
+| FR-10 | | | | | | | ✔ | | UC2 |
+| FR-11 | | | | | | | | ✔ | UC3 |
 
 Непокриті прецеденти: UC1, UC4, UC5, UC6, UC7, UC8 — поза деталізацією (див. «Поза обсягом»; UC1 і UC4 передують бронюванню, але не є частиною UC2).

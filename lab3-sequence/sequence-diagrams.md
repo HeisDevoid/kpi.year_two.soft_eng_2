@@ -1,6 +1,6 @@
 # Sequence-діаграми «Забронювати місце»
 
-Побудовано за `spec.md`. Сценарії S1–S6 відповідають `lab2-requirements/booking.feature`.
+Побудовано за `spec.md`. Сценарії S1–S8 відповідають `lab2-requirements/booking.feature`.
 
 ## S1. Успішне бронювання
 
@@ -17,6 +17,8 @@ sequenceDiagram
     activate W
     W->>B: createBooking(workspace_id, start_time, end_time)
     activate B
+    B->>D: getWorkspace(workspace_id)
+    D-->>B: is_active = true
     B->>D: getWorkingHours(workspace_id)
     D-->>B: open_time, close_time
     B->>D: checkOverlap(workspace_id, start_time, end_time)
@@ -29,6 +31,8 @@ sequenceDiagram
     activate P
     P->>D: insertPayment(booking_id, status=pending)
     D-->>P: payment_id
+    P->>G: createCheckout(payment_id, amount)
+    G-->>P: payment_url
     P-->>W: payment_url
     deactivate P
     W-->>V: payment_url
@@ -50,6 +54,7 @@ sequenceDiagram
         B-->>P: confirmed
     else утримання вже минуло
         B-->>P: HoldExpired
+        Note over B,D: Booking лишається pending, expired ставить expireBooking() з S4
     end
     deactivate B
     P-->>G: 200 OK
@@ -57,7 +62,7 @@ sequenceDiagram
 
     V->>W: returnFromPayment(booking_id)
     activate W
-    loop поки Payment має статус pending
+    loop поки Booking має статус pending
         W->>P: getPaymentStatus(booking_id)
         activate P
         P->>D: getPaymentAndBooking(booking_id)
@@ -65,7 +70,11 @@ sequenceDiagram
         P-->>W: статуси Payment і Booking
         deactivate P
     end
-    W-->>V: підтвердження бронювання (confirmed)
+    alt Booking має статус confirmed
+        W-->>V: підтвердження бронювання (confirmed)
+    else Booking має статус expired (HoldExpired)
+        W-->>V: повідомлення, що час на оплату минув
+    end
     deactivate W
 ```
 
@@ -76,22 +85,35 @@ sequenceDiagram
     actor V as Visitor
     participant W as WebApp
     participant B as BookingService
+    participant P as PaymentService
     participant D as Database
+    participant G as PaymentGateway
 
     V->>W: bookWorkspace(workspace_id, start_time, end_time)
     activate W
     W->>B: createBooking(workspace_id, start_time, end_time)
     activate B
+    B->>D: getWorkspace(workspace_id)
+    D-->>B: is_active = true
     B->>D: checkOverlap(workspace_id, start_time, end_time)
     D-->>B: активні бронювання на цей час
-    alt є confirmed або непрострочений pending
+    break є confirmed або непрострочений pending
         B-->>W: SlotUnavailable
         W-->>V: повідомлення вибрати інший час
-    else перетинів немає
-        B-->>W: продовження як у S1
-        W-->>V: перехід до оплати
     end
+    B->>D: insertBooking(status=pending, hold_expires_at=+10 хв)
+    D-->>B: booking_id
+    B-->>W: booking_id
     deactivate B
+    W->>P: initPayment(booking_id)
+    activate P
+    P->>D: insertPayment(booking_id, status=pending)
+    D-->>P: payment_id
+    P->>G: createCheckout(payment_id, amount)
+    G-->>P: payment_url
+    P-->>W: payment_url
+    deactivate P
+    W-->>V: payment_url
     deactivate W
 ```
 
@@ -134,6 +156,8 @@ sequenceDiagram
         activate P
         P->>D: insertPayment(booking_id, status=pending)
         D-->>P: payment_id
+        P->>G: createCheckout(payment_id, amount)
+        G-->>P: payment_url
         P-->>W: payment_url
         deactivate P
         W-->>V: payment_url
@@ -151,8 +175,12 @@ sequenceDiagram
 
     loop щохвилини
         activate H
-        H->>D: findExpiredPending(now)
-        D-->>H: список booking_id
+        H->>B: findExpiredPending(now)
+        activate B
+        B->>D: findExpiredPending(now)
+        D-->>B: список прострочених booking_id
+        B-->>H: список прострочених booking_id
+        deactivate B
         opt список не порожній
             loop для кожного booking_id
                 H->>B: expireBooking(booking_id)
@@ -174,22 +202,37 @@ sequenceDiagram
     actor V as Visitor
     participant W as WebApp
     participant B as BookingService
+    participant P as PaymentService
     participant D as Database
+    participant G as PaymentGateway
 
     V->>W: bookWorkspace(workspace_id, start_time, end_time)
     activate W
     W->>B: createBooking(workspace_id, start_time, end_time)
     activate B
+    B->>D: getWorkspace(workspace_id)
+    D-->>B: is_active = true
     B->>D: getWorkingHours(workspace_id)
     D-->>B: open_time, close_time
-    alt інтервал виходить за робочі години
+    break інтервал виходить за робочі години
         B-->>W: OutsideWorkingHours
         W-->>V: повідомлення про робочі години
-    else інтервал у межах
-        B-->>W: продовження як у S1
-        W-->>V: перехід до оплати
     end
+    B->>D: checkOverlap(workspace_id, start_time, end_time)
+    D-->>B: перетинів немає
+    B->>D: insertBooking(status=pending, hold_expires_at=+10 хв)
+    D-->>B: booking_id
+    B-->>W: booking_id
     deactivate B
+    W->>P: initPayment(booking_id)
+    activate P
+    P->>D: insertPayment(booking_id, status=pending)
+    D-->>P: payment_id
+    P->>G: createCheckout(payment_id, amount)
+    G-->>P: payment_url
+    P-->>W: payment_url
+    deactivate P
+    W-->>V: payment_url
     deactivate W
 ```
 
@@ -202,30 +245,81 @@ sequenceDiagram
     participant B as BookingService
     participant P as PaymentService
     participant D as Database
+    participant G as PaymentGateway
 
     Note over D: уже є бронювання 11:00-12:00
     V->>W: bookWorkspace(workspace_id, 12:00, 13:00)
     activate W
     W->>B: createBooking(workspace_id, 12:00, 13:00)
     activate B
+    B->>D: getWorkspace(workspace_id)
+    D-->>B: is_active = true
     B->>D: checkOverlap(workspace_id, 12:00, 13:00)
     Note over B,D: умова перетину: start < existing_end AND end > existing_start
     D-->>B: перетинів немає
-    alt перетинів немає
-        B->>D: insertBooking(status=pending, hold_expires_at=+10 хв)
-        D-->>B: booking_id
-        B-->>W: booking_id
-        W->>P: initPayment(booking_id)
-        activate P
-        P->>D: insertPayment(booking_id, status=pending)
-        D-->>P: payment_id
-        P-->>W: payment_url
-        deactivate P
-        W-->>V: payment_url
-    else є перетин
+    break є перетин
         B-->>W: SlotUnavailable
         W-->>V: повідомлення вибрати інший час
     end
+    B->>D: insertBooking(status=pending, hold_expires_at=+10 хв)
+    D-->>B: booking_id
+    B-->>W: booking_id
+    deactivate B
+    W->>P: initPayment(booking_id)
+    activate P
+    P->>D: insertPayment(booking_id, status=pending)
+    D-->>P: payment_id
+    P->>G: createCheckout(payment_id, amount)
+    G-->>P: payment_url
+    P-->>W: payment_url
+    deactivate P
+    W-->>V: payment_url
+    deactivate W
+```
+
+## S7. Місце неактивне
+
+```mermaid
+sequenceDiagram
+    actor V as Visitor
+    participant W as WebApp
+    participant B as BookingService
+    participant D as Database
+
+    V->>W: bookWorkspace(workspace_id, start_time, end_time)
+    activate W
+    W->>B: createBooking(workspace_id, start_time, end_time)
+    activate B
+    B->>D: getWorkspace(workspace_id)
+    D-->>B: is_active = false
+    break Workspace.is_active = false
+        B-->>W: WorkspaceInactive
+        W-->>V: повідомлення, що місце недоступне для бронювання
+    end
+    Note over W,D: якщо is_active = true, далі перевірки й створення Booking, як у S1
     deactivate B
     deactivate W
+```
+
+## S8. Пізній колбек після expired
+
+```mermaid
+sequenceDiagram
+    participant P as PaymentService
+    participant D as Database
+    participant G as PaymentGateway
+
+    Note over P,G: Booking уже має статус expired: hold_expires_at минув, expireBooking() з S4 відпрацював
+    G->>P: handleWebhook(payment_id, succeeded | failed)
+    activate P
+    P->>D: updatePayment(payment_id, status=succeeded | failed)
+    D-->>P: ok, booking_id
+    P->>D: getPaymentAndBooking(booking_id)
+    D-->>P: Booking expired
+    break Booking має статус expired
+        Note over P,D: confirmBooking() не викликається, Booking лишається expired<br/>повернення коштів за пізнього succeeded поза обсягом
+        P-->>G: 200 OK
+    end
+    Note over P,G: якщо Booking ще pending, далі confirmBooking() і 200 OK, як у S1
+    deactivate P
 ```

@@ -29,6 +29,8 @@ sequenceDiagram
     activate P
     P->>D: insertPayment(booking_id, status=pending)
     D-->>P: payment_id
+    P->>G: createCheckout(payment_id, amount)
+    G-->>P: payment_url
     P-->>W: payment_url
     deactivate P
     W-->>V: payment_url
@@ -147,6 +149,8 @@ sequenceDiagram
         activate P
         P->>D: insertPayment(booking_id, status=pending)
         D-->>P: payment_id
+        P->>G: createCheckout(payment_id, amount)
+        G-->>P: payment_url
         P-->>W: payment_url
         deactivate P
         W-->>V: payment_url

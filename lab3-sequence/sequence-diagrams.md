@@ -171,8 +171,12 @@ sequenceDiagram
 
     loop щохвилини
         activate H
-        H->>D: findExpiredPending(now)
-        D-->>H: список booking_id
+        H->>B: findExpiredPending(now)
+        activate B
+        B->>D: findExpiredPending(now)
+        D-->>B: список прострочених booking_id
+        B-->>H: список прострочених booking_id
+        deactivate B
         opt список не порожній
             loop для кожного booking_id
                 H->>B: expireBooking(booking_id)

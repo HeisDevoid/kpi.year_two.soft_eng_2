@@ -13,8 +13,9 @@ stateDiagram-v2
     state pending {
         [*] --> requestingPayment
         requestingPayment --> awaitingWebhook : initPayment() повернув payment_url
-        requestingPayment --> requestingPayment : немає відповіді, повторити
-        awaitingWebhook --> requestingPayment : handleWebhook(failed), повторна оплата
+        awaitingWebhook --> paymentFailed : handleWebhook(failed)
+        paymentFailed --> requestingPayment : retryPayment() / initPayment()
+        requestingPayment --> requestingPayment : таймаут
         --
         [*] --> slotHeld
         slotHeld --> holdTimedOut : after(10 хв) [hold_expires_at настав]
@@ -38,6 +39,7 @@ stateDiagram-v2
 |--------------|----------|---------|----------------------|
 | `initPayment()` | WebApp | PaymentService | Booking лишається `pending`, оплату можна повторити, поки діє таймер |
 | `handleWebhook(succeeded / failed)` | PaymentGateway | PaymentService | таймер доходить до `hold_expires_at`, Booking стає `expired` |
+| `retryPayment()` | Visitor | WebApp | необов'язкова дія: без неї процес оплати лишається в `paymentFailed`, а Booking чекає `cancelBooking()` або `expireBooking()` |
 | `expireBooking()` | HoldExpirationWorker | BookingService | на наступному запуску (через хвилину) воркер знову знайде прострочене бронювання |
 | `completeBooking()` | HoldExpirationWorker | BookingService | на наступному запуску воркер знову знайде бронювання з минулим `end_time` |
 

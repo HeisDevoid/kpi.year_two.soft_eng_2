@@ -12,7 +12,7 @@
 | FR-07 | WHILE Booking має статус pending, WHEN Payment Gateway надсилає failed, система SHALL встановити Payment failed і залишити Booking у статусі pending. |
 | FR-08 | WHILE Booking має статус pending і hold_expires_at не минув, WHEN Visitor повторює оплату, система SHALL створити новий Payment зі статусом pending. |
 | FR-09 | WHEN настає hold_expires_at, а Booking має статус pending і не має Payment зі статусом succeeded, система SHALL встановити Booking expired і звільнити слот. |
-| FR-10 | IF Visitor надсилає запит на бронювання Workspace з is_active = false, THEN система SHALL відхилити запит незалежно від вибраного інтервалу, не створювати Booking і повідомити, що місце недоступне для бронювання. |
+| FR-10 | WHEN Visitor надсилає запит на бронювання Workspace, у якого is_active = false, система SHALL відхилити запит незалежно від вибраного інтервалу, не створювати Booking і повідомити, що місце недоступне для бронювання. |
 | FR-11 | WHILE Booking має статус expired, WHEN Payment Gateway надсилає succeeded або failed, система SHALL залишити Booking у статусі expired і не переводити його в pending чи confirmed. |
 
 ## Нефункціональні вимоги

@@ -1,27 +1,29 @@
 # Компонентна діаграма DeskBook
 
-Побудовано за `spec.md`. Стрілка `A -->|I| B` означає: **A використовує** інтерфейс `I`, який **надає B**.
+Побудовано за `spec.md`. Стиль архітектури — **шаровий моноліт (Layered Monolith)**: п'ять горизонтальних технічних шарів (UI, API, сервіси, доступ до даних, дані) без вертикального поділу на автономні доменні модулі.
+
+Стрілка `A -->|I| B` означає: **A використовує** інтерфейс `I`, який **надає B**.
 
 ```mermaid
 flowchart TB
     PG[[PaymentGateway]]
 
-    subgraph DeskBook["Межа системи DeskBook"]
-        subgraph L1["UI"]
+    subgraph DeskBook["Межа системи DeskBook · шаровий моноліт"]
+        subgraph L1["Шар 1 · UI"]
             WEB[WebApp]
         end
-        subgraph L2["API"]
+        subgraph L2["Шар 2 · API"]
             API[BackendAPI]
         end
-        subgraph L3["Сервіси"]
+        subgraph L3["Шар 3 · Сервіси"]
             HEW[HoldExpirationWorker]
             PS[PaymentService]
             BS[BookingService]
         end
-        subgraph L4["Доступ до даних"]
+        subgraph L4["Шар 4 · Доступ до даних"]
             REPO[BookingRepository]
         end
-        subgraph L5["Дані"]
+        subgraph L5["Шар 5 · Дані"]
             DB[(Database)]
         end
     end

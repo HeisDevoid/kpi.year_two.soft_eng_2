@@ -85,6 +85,7 @@ sequenceDiagram
     participant B as BookingService
     participant P as PaymentService
     participant D as Database
+    participant G as PaymentGateway
 
     V->>W: bookWorkspace(workspace_id, start_time, end_time)
     activate W
@@ -104,6 +105,8 @@ sequenceDiagram
     activate P
     P->>D: insertPayment(booking_id, status=pending)
     D-->>P: payment_id
+    P->>G: createCheckout(payment_id, amount)
+    G-->>P: payment_url
     P-->>W: payment_url
     deactivate P
     W-->>V: payment_url
@@ -193,6 +196,7 @@ sequenceDiagram
     participant B as BookingService
     participant P as PaymentService
     participant D as Database
+    participant G as PaymentGateway
 
     V->>W: bookWorkspace(workspace_id, start_time, end_time)
     activate W
@@ -214,6 +218,8 @@ sequenceDiagram
     activate P
     P->>D: insertPayment(booking_id, status=pending)
     D-->>P: payment_id
+    P->>G: createCheckout(payment_id, amount)
+    G-->>P: payment_url
     P-->>W: payment_url
     deactivate P
     W-->>V: payment_url
@@ -229,6 +235,7 @@ sequenceDiagram
     participant B as BookingService
     participant P as PaymentService
     participant D as Database
+    participant G as PaymentGateway
 
     Note over D: уже є бронювання 11:00-12:00
     V->>W: bookWorkspace(workspace_id, 12:00, 13:00)
@@ -250,6 +257,8 @@ sequenceDiagram
     activate P
     P->>D: insertPayment(booking_id, status=pending)
     D-->>P: payment_id
+    P->>G: createCheckout(payment_id, amount)
+    G-->>P: payment_url
     P-->>W: payment_url
     deactivate P
     W-->>V: payment_url

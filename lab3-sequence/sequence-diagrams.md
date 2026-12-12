@@ -1,6 +1,6 @@
 # Sequence-діаграми «Забронювати місце»
 
-Побудовано за `spec.md`. Сценарії S1–S6 відповідають `lab2-requirements/booking.feature`.
+Побудовано за `spec.md`. Сценарії S1–S8 відповідають `lab2-requirements/booking.feature`.
 
 ## S1. Успішне бронювання
 
@@ -267,4 +267,51 @@ sequenceDiagram
     deactivate P
     W-->>V: payment_url
     deactivate W
+```
+
+## S7. Місце неактивне
+
+```mermaid
+sequenceDiagram
+    actor V as Visitor
+    participant W as WebApp
+    participant B as BookingService
+    participant D as Database
+
+    V->>W: bookWorkspace(workspace_id, start_time, end_time)
+    activate W
+    W->>B: createBooking(workspace_id, start_time, end_time)
+    activate B
+    B->>D: getWorkspace(workspace_id)
+    D-->>B: is_active = false
+    break Workspace.is_active = false
+        B-->>W: WorkspaceInactive
+        W-->>V: повідомлення, що місце недоступне для бронювання
+    end
+    Note over W,D: якщо is_active = true, далі перевірки й створення Booking, як у S1
+    deactivate B
+    deactivate W
+```
+
+## S8. Пізній колбек після expired
+
+```mermaid
+sequenceDiagram
+    participant P as PaymentService
+    participant D as Database
+    participant G as PaymentGateway
+
+    Note over P,G: Booking уже має статус expired: hold_expires_at минув, expireBooking() з S4 відпрацював
+    G->>P: handleWebhook(payment_id, succeeded | failed)
+    activate P
+    P->>D: updatePayment(payment_id, status=succeeded | failed)
+    D-->>P: ok, booking_id
+    P->>D: getPaymentAndBooking(booking_id)
+    D-->>P: Booking expired
+    break Booking має статус expired
+        Note over P,D: confirmBooking() не викликається, Booking лишається expired<br/>повернення коштів за пізнього succeeded поза обсягом
+        P-->>G: 200 OK
+    end
+    Note over P,G: якщо Booking ще pending, далі confirmBooking() і 200 OK, як у S1
+    deactivate P
 ```

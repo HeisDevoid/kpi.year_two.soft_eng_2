@@ -50,6 +50,7 @@ sequenceDiagram
         B-->>P: confirmed
     else утримання вже минуло
         B-->>P: HoldExpired
+        Note over B,D: Booking лишається pending, expired ставить expireBooking() з S4
     end
     deactivate B
     P-->>G: 200 OK
@@ -57,7 +58,7 @@ sequenceDiagram
 
     V->>W: returnFromPayment(booking_id)
     activate W
-    loop поки Payment має статус pending
+    loop поки Booking має статус pending
         W->>P: getPaymentStatus(booking_id)
         activate P
         P->>D: getPaymentAndBooking(booking_id)
@@ -67,7 +68,7 @@ sequenceDiagram
     end
     alt Booking має статус confirmed
         W-->>V: підтвердження бронювання (confirmed)
-    else час холду минув (HoldExpired / expired)
+    else Booking має статус expired (HoldExpired)
         W-->>V: повідомлення, що час на оплату минув
     end
     deactivate W
